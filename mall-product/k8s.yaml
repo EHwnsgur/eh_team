@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mall-product
+  namespace: kafka
+  labels:
+    app: mall-product
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mall-product
+  template:
+    metadata:
+      labels:
+        app: mall-product
+    spec:
+      containers:
+        - name: mall-product
+          image: ehwnsgur/mall-product:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: my-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mall-mysql.default.svc.cluster.local:3306/malldb_product?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: root1234
+            - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+              value: update
+            - name: SPRING_JPA_DATABASE_PLATFORM
+              value: org.hibernate.dialect.MySQLDialect
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mall-product-service
+  namespace: kafka
+  labels:
+    app: mall-product
+spec:
+  type: NodePort
+  selector:
+    app: mall-product
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30402

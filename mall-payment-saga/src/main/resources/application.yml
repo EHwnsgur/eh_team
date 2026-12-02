@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  kafka:
+    bootstrap-servers: my-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092
+    consumer:
+      group-id: mall-payment-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+app:
+  kafka:
+    topics:
+      stock-events: mall-stock-events
+      payment-events: mall-payment-events
+    consumer:
+      group-id: mall-payment-service-group
+  payment:
+    limit: 50000

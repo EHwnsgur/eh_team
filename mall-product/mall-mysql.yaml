@@ -1,0 +1,83 @@
+# 의류몰 전용 MySQL (13강 PV/PVC: StatefulSet + PVC + Headless Service)
+# 기존 실습용 mysql(Deployment, 30100)과 이름·포트가 겹치지 않아 같이 띄워도 됩니다.
+# - mall-mysql           : Headless Service (서비스들이 mall-mysql.default.svc.cluster.local:3306 으로 접속)
+# - mall-mysql-nodeport  : HeidiSQL 접속용 (127.0.0.1:30101, root / root1234)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mall-mysql
+  namespace: default
+  labels:
+    app: mall-mysql
+spec:
+  serviceName: mall-mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mall-mysql
+  template:
+    metadata:
+      labels:
+        app: mall-mysql
+      annotations:
+        sidecar.istio.io/inject: "false"
+        linkerd.io/inject: disabled
+    spec:
+      containers:
+        - name: mall-mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: root1234
+            - name: TZ
+              value: Asia/Seoul
+          args:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+          volumeMounts:
+            - name: mall-mysql-data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+    - metadata:
+        name: mall-mysql-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mall-mysql
+  namespace: default
+  labels:
+    app: mall-mysql
+spec:
+  clusterIP: None
+  selector:
+    app: mall-mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mall-mysql-nodeport
+  namespace: default
+  labels:
+    app: mall-mysql
+spec:
+  type: NodePort
+  selector:
+    app: mall-mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      nodePort: 30101

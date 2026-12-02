@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>의류몰 - 상품·재고 관리</title>
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --panel: #fffaf2;
+      --ink: #1d242b;
+      --accent: #006d77;
+      --accent-soft: #83c5be;
+      --danger: #bb3e03;
+      --line: #ded7cb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 10% 10%, #ffe8d6 0, transparent 35%),
+                  radial-gradient(circle at 90% 90%, #d8f3dc 0, transparent 30%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    nav {
+      max-width: 1100px;
+      margin: 0 auto 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+
+    nav a {
+      text-decoration: none;
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    nav a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 920px) {
+      .container {
+        grid-template-columns: 360px 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+      min-width: 0;
+    }
+
+    h1 { margin: 0 0 12px; font-size: 28px; letter-spacing: 0.5px; }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+
+    .sub { margin: 0 0 18px; color: #495057; font-size: 14px; }
+
+    form { display: grid; gap: 12px; }
+
+    label { font-size: 13px; font-weight: 600; }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #c7c0b4;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); background: #00545c; }
+    button:disabled { background: #adb5bd; cursor: not-allowed; transform: none; }
+
+    .status { margin-top: 12px; min-height: 20px; font-size: 13px; color: #3a3a3a; }
+    .status.error { color: var(--danger); }
+
+    .event-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+    .event-table th,
+    .event-table td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 10px 8px;
+      vertical-align: top;
+    }
+
+    .event-table th { background: #f0ece4; position: sticky; top: 0; }
+
+    .scroll { max-height: 40vh; overflow: auto; }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #0e4a4f;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.danger { background: #fde8db; color: var(--danger); }
+    .badge.wait { background: #fff3bf; color: #8a6d00; }
+    .badge.gray { background: #e9ecef; color: #495057; }
+
+    .summary {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f0ece4;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .summary.soldout { background: #fde8db; color: var(--danger); }
+
+    .alert-link {
+      display: none;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: #0e4a4f;
+    }
+
+    .alert-link.visible { display: block; }
+
+    .hint { font-size: 12px; color: #6c757d; line-height: 1.6; margin-top: 12px; }
+
+    .stack { display: grid; gap: 16px; min-width: 0; }
+
+    .mono { font-family: Consolas, monospace; font-size: 12px; }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      display: inline-block;
+      vertical-align: -1px;
+      margin-right: 5px;
+    }
+
+    .size-chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 7px;
+      margin: 0 4px 4px 0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .size-chip:hover { background: #f0ece4; transform: none; }
+    .size-chip.out { color: var(--danger); background: #fde8db; border-color: #f3c1b9; }
+    .size-chip.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+    .product-sizes { font-size: 12px; color: #6c757d; margin-top: 4px; }
+
+    .product-cell { display: flex; gap: 10px; align-items: flex-start; }
+
+    .photo {
+      flex-shrink: 0;
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      background: #f0ece4;
+      color: #a39e94;
+      font-size: 10px;
+      line-height: 1.3;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .photo img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* 이미지가 없을 때: 보유 색상 좌→우 + 상품 번호 */
+    .pid {
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .photo:hover::after {
+      content: "변경";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .image-preview {
+      display: none;
+      margin-top: 8px;
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+    }
+
+    .image-preview.visible { display: block; }
+
+    .option-head,
+    .option-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 0.8fr 36px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .option-head { font-size: 12px; color: #6c757d; font-weight: 600; margin: 4px 0; }
+    .option-row { margin-bottom: 6px; }
+    .option-row input { padding: 9px 10px; }
+
+    .btn-remove {
+      background: #f0ece4;
+      color: var(--danger);
+      padding: 9px 0;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .btn-remove:hover { background: #fde8db; }
+
+    .btn-add {
+      width: 100%;
+      background: #fff;
+      color: var(--accent);
+      border: 1px dashed var(--accent-soft);
+      padding: 9px;
+    }
+
+    .btn-add:hover { background: #f0f7f6; }
+  </style>
+</head>
+<body>
+<nav>
+  <span class="brand">👕 MSA 의류몰</span>
+  <a data-port="30400" href="#">쇼핑 & 주문</a>
+  <a class="active" data-port="30402" href="#">상품·재고 관리</a>
+  <a data-port="30404" href="#">재입고 알림</a>
+</nav>
+
+<div class="container">
+  <div class="stack">
+    <section class="card">
+      <h1>입고 처리</h1>
+      <p class="sub">품절 옵션이 입고되면 <b>StockRestocked</b> 이벤트가 발행되고, 알림 신청자에게 자동 발송됩니다.</p>
+      <form id="restockForm">
+        <div>
+          <label for="restockOption">옵션</label>
+          <select id="restockOption" required></select>
+        </div>
+        <div>
+          <label for="restockQty">입고 수량</label>
+          <input id="restockQty" type="number" min="1" value="5" required>
+        </div>
+        <button type="submit">입고하기</button>
+      </form>
+      <div id="restockStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>상품 등록</h2>
+      <p class="sub">옵션은 한 줄에 사이즈 · 색상 · 수량을 하나씩 입력합니다. 수량 0이면 품절 옵션으로 등록됩니다.</p>
+      <form id="productForm">
+        <div>
+          <label for="pId">상품 ID</label>
+          <input id="pId" placeholder="SK400" required>
+        </div>
+        <div>
+          <label for="pName">상품명</label>
+          <input id="pName" placeholder="플리츠 미디 스커트" required>
+        </div>
+        <div>
+          <label for="pCategory">카테고리</label>
+          <select id="pCategory">
+            <option value="TOP">TOP</option>
+            <option value="BOTTOM">BOTTOM</option>
+            <option value="OUTER">OUTER</option>
+            <option value="ETC">ETC</option>
+          </select>
+        </div>
+        <div>
+          <label for="pPrice">가격</label>
+          <input id="pPrice" type="number" min="0" value="29000" required>
+        </div>
+        <div>
+          <label>옵션</label>
+          <div class="option-head"><span>사이즈</span><span>색상</span><span>수량</span><span></span></div>
+          <div id="optionRows"></div>
+          <button type="button" class="btn-add" id="addOptionBtn">+ 옵션 추가</button>
+          <datalist id="sizeList">
+            <option value="XS"></option><option value="S"></option><option value="M"></option>
+            <option value="L"></option><option value="XL"></option><option value="FREE"></option>
+            <option value="28"></option><option value="30"></option><option value="32"></option>
+          </datalist>
+          <datalist id="colorList">
+            <option value="BLACK"></option><option value="WHITE"></option><option value="GRAY"></option>
+            <option value="CHARCOAL"></option><option value="NAVY"></option><option value="BLUE"></option>
+            <option value="SKY"></option><option value="IVORY"></option><option value="BEIGE"></option>
+            <option value="KHAKI"></option><option value="BROWN"></option><option value="RED"></option>
+            <option value="PINK"></option><option value="GREEN"></option>
+          </datalist>
+        </div>
+        <div>
+          <label for="pImage">상품 이미지 (선택)</label>
+          <input id="pImage" type="file" accept="image/*">
+          <img id="pImagePreview" class="image-preview" alt="이미지 미리보기">
+        </div>
+        <button type="submit">상품 등록</button>
+      </form>
+      <div id="productStatus" class="status"></div>
+      <div class="hint">이미 등록된 상품은 오른쪽 재고 표의 이미지 칸을 눌러 사진을 바꿀 수 있습니다.</div>
+    </section>
+    <input id="changeImageInput" type="file" accept="image/*" hidden>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2>옵션별 재고</h2>
+      <p class="sub">색상별로 사이즈 재고를 보여 줍니다. 사이즈를 누르면 입고할 옵션으로 선택됩니다. (빨간색 = 품절, 3초 자동 갱신)</p>
+      <div class="scroll">
+        <table class="event-table">
+          <thead>
+          <tr>
+            <th>상품</th>
+            <th>색상</th>
+            <th>사이즈별 재고</th>
+          </tr>
+          </thead>
+          <tbody id="stockBody">
+          <tr><td colspan="3">재고를 불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>이벤트 로그</h2>
+      <p class="sub">상품 서비스가 수신/발행한 이벤트입니다.</p>
+      <div class="scroll">
+        <table class="event-table">
+          <thead>
+          <tr>
+            <th>시간</th>
+            <th>이벤트</th>
+            <th>옵션</th>
+            <th>수량</th>
+            <th>주문ID</th>
+            <th>비고</th>
+          </tr>
+          </thead>
+          <tbody id="eventBody">
+          <tr><td colspan="6">이벤트를 불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const host = location.hostname;
+  document.querySelectorAll('nav a[data-port]').forEach((a) => {
+    a.href = `${location.protocol}//${host}:${a.dataset.port}/`;
+  });
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const won = (n) => (n ?? 0).toLocaleString('ko-KR') + '원';
+
+  const restockOption = document.getElementById('restockOption');
+  const stockBody = document.getElementById('stockBody');
+  const eventBody = document.getElementById('eventBody');
+
+  function setStatus(id, msg, isError = false) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = isError ? 'status error' : 'status';
+  }
+
+  // 색상 이름 → 표시용 색 (없는 색은 회색)
+  const COLOR_HEX = {
+    BLACK: '#24262b', WHITE: '#ffffff', GRAY: '#9aa0a6', CHARCOAL: '#4a4e55', NAVY: '#22325a',
+    BLUE: '#4a78b5', SKY: '#a9cdea', IVORY: '#efe9dc', BEIGE: '#d9c4a3', KHAKI: '#8a8a5c',
+    BROWN: '#7a5236', RED: '#c8372d', PINK: '#f0b4c4', GREEN: '#4f7d55'
+  };
+  const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREE'];
+  const colorHex = (c) => COLOR_HEX[String(c || '').toUpperCase()] || '#c7c0b4';
+
+  // 이미지가 없을 때 배경: 보유 색상을 왼쪽→오른쪽으로 같은 폭씩 나눠 칠함
+  function colorBand(p) {
+    const colors = [...new Set(p.options.map((o) => o.color))];
+    if (!colors.length) return '#f0ece4';
+    const w = 100 / colors.length;
+    return 'linear-gradient(to right, ' +
+      colors.map((c, i) => `${colorHex(c)} ${i * w}% ${(i + 1) * w}%`).join(', ') + ')';
+  }
+
+  function sizeRank(s) {
+    const i = SIZE_ORDER.indexOf(String(s).toUpperCase());
+    if (i >= 0) return i;
+    const n = parseInt(s, 10);
+    return Number.isNaN(n) ? 100 : 200 + n;
+  }
+
+  // 옵션을 색상별로 묶고, 각 색상 안에서 사이즈 순으로 정렬
+  function groupByColor(options) {
+    const groups = new Map();
+    options.forEach((o) => {
+      if (!groups.has(o.color)) groups.set(o.color, []);
+      groups.get(o.color).push(o);
+    });
+    groups.forEach((list) => list.sort((a, b) => sizeRank(a.size) - sizeRank(b.size)));
+    return groups;
+  }
+
+  function stockBadge(p) {
+    const outCount = p.options.filter((o) => o.quantity <= 0).length;
+    if (outCount === 0) return '<span class="badge">재고 있음</span>';
+    if (outCount === p.options.length) return '<span class="badge danger">품절</span>';
+    return `<span class="badge wait">일부 옵션 품절 (${outCount})</span>`;
+  }
+
+  async function loadProducts() {
+    try {
+      const res = await fetch('/api/products');
+      if (!res.ok) throw new Error('상품 조회 실패: ' + res.status);
+      const products = await res.json();
+      const selected = restockOption.value;
+
+      const rows = [];
+      const groups = [];
+      products.forEach((p) => {
+        const byColor = [...groupByColor(p.options)];
+        const sizes = [...new Set(p.options.map((o) => o.size))].sort((a, b) => sizeRank(a) - sizeRank(b));
+        byColor.forEach(([color, list], idx) => {
+          rows.push(`
+            <tr>
+              ${idx === 0 ? `<td rowspan="${byColor.length}">
+                <div class="product-cell">
+                  <div class="photo" data-product="${esc(p.productId)}" title="이미지 등록/변경"
+                       style="${p.imageVersion ? '' : 'background:' + colorBand(p)}">
+                    ${p.imageVersion ? `<img src="/api/products/${encodeURIComponent(p.productId)}/image?v=${p.imageVersion}" alt="${esc(p.name)}">` : `<span class="pid">${esc(p.productId)}</span>`}
+                  </div>
+                  <div>
+                    <b>${esc(p.name)}</b><br>
+                    <span class="mono">${esc(p.productId)} · ${won(p.price)}</span><br>
+                    ${stockBadge(p)}
+                    <div class="product-sizes">사이즈 ${sizes.map(esc).join(' · ')}</div>
+                  </div>
+                </div>
+              </td>` : ''}
+              <td><i class="swatch" style="background:${colorHex(color)}"></i>${esc(color)}</td>
+              <td>${list.map((o) => `<button type="button" class="size-chip ${o.quantity <= 0 ? 'out' : ''} ${o.optionId === selected ? 'active' : ''}"
+                  data-option="${esc(o.optionId)}">${esc(o.size)} · ${o.quantity > 0 ? o.quantity + '개' : '품절'}</button>`).join('')}</td>
+            </tr>`);
+          groups.push(`<optgroup label="${esc(p.name)} · ${esc(color)}">
+            ${list.map((o) => `<option value="${esc(o.optionId)}">${esc(o.size)} / ${esc(o.color)} (현재 ${o.quantity}개${o.quantity <= 0 ? ', 품절' : ''})</option>`).join('')}
+          </optgroup>`);
+        });
+      });
+      stockBody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="3">상품이 없습니다.</td></tr>';
+      stockBody.querySelectorAll('.size-chip').forEach((chip) => chip.addEventListener('click', () => {
+        restockOption.value = chip.dataset.option;
+        stockBody.querySelectorAll('.size-chip').forEach((c) => c.classList.toggle('active', c === chip));
+        document.getElementById('restockForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }));
+
+      restockOption.innerHTML = groups.join('');
+      if (selected) restockOption.value = selected;
+    } catch (err) {
+      stockBody.innerHTML = `<tr><td colspan="3">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  function formatEventType(eventType) {
+    const map = {
+      OrderCreated: 'OrderCreated (주문 수신)',
+      OrderCancelled: 'OrderCancelled (주문 취소 수신)',
+      StockReserved: 'StockReserved (재고 차감)',
+      StockFailed: 'StockFailed (재고 부족)',
+      StockReleased: 'StockReleased (재고 복구)',
+      StockRestocked: '🔔 StockRestocked (재입고)'
+    };
+    return map[eventType] || esc(eventType || '-');
+  }
+
+  async function loadEvents() {
+    try {
+      const res = await fetch('/api/events');
+      if (!res.ok) throw new Error('이벤트 조회 실패: ' + res.status);
+      const events = await res.json();
+      if (!events.length) {
+        eventBody.innerHTML = '<tr><td colspan="6">아직 이벤트가 없습니다.</td></tr>';
+        return;
+      }
+      eventBody.innerHTML = events.map((e) => `
+        <tr>
+          <td>${e.createdAt ? new Date(e.createdAt).toLocaleString() : '-'}</td>
+          <td>${formatEventType(e.eventType)}</td>
+          <td class="mono">${esc(e.optionId || '-')}</td>
+          <td>${e.quantity ?? ''}</td>
+          <td class="mono">${esc((e.orderId || '-').slice(0, 8))}</td>
+          <td>${esc(e.reason)}</td>
+        </tr>`).join('');
+    } catch (err) {
+      eventBody.innerHTML = `<tr><td colspan="6">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('restockForm').addEventListener('submit', async (evt) => {
+    evt.preventDefault();
+    const optionId = restockOption.value;
+    const quantity = Number(document.getElementById('restockQty').value);
+    try {
+      const res = await fetch(`/api/inventory/${encodeURIComponent(optionId)}/restock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity })
+      });
+      if (!res.ok) throw new Error('입고 실패: ' + res.status);
+      const item = await res.json();
+      setStatus('restockStatus', `입고 완료: ${item.optionId} → ${item.quantity}개`);
+      await loadProducts();
+      await loadEvents();
+    } catch (err) {
+      setStatus('restockStatus', err.message, true);
+    }
+  });
+
+  document.getElementById('productForm').addEventListener('submit', async (evt) => {
+    evt.preventDefault();
+    try {
+      const options = readOptionRows();
+      const payload = {
+        productId: document.getElementById('pId').value.trim().toUpperCase(),
+        name: document.getElementById('pName').value.trim(),
+        category: document.getElementById('pCategory').value,
+        price: Number(document.getElementById('pPrice').value),
+        description: '',
+        options
+      };
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('상품 등록 실패: ' + res.status);
+      const p = await res.json();
+
+      const file = document.getElementById('pImage').files[0];
+      if (file) {
+        await uploadImage(p.productId, file);
+      }
+      setStatus('productStatus', `등록 완료: ${p.name} (옵션 ${p.options.length}개${file ? ', 이미지 포함' : ''})`);
+      evt.target.reset();
+      resetOptionRows();
+      imagePreview.className = 'image-preview';
+      await loadProducts();
+    } catch (err) {
+      setStatus('productStatus', err.message, true);
+    }
+  });
+
+  // ---------- 옵션 입력 (사이즈 / 색상 / 수량 한 줄씩) ----------
+  const optionRows = document.getElementById('optionRows');
+
+  function addOptionRow(size = '', color = '', quantity = 0, focus = false) {
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.innerHTML = `
+      <input class="opt-size" list="sizeList" placeholder="M" value="${esc(size)}" aria-label="사이즈">
+      <input class="opt-color" list="colorList" placeholder="BLACK" value="${esc(color)}" aria-label="색상">
+      <input class="opt-qty" type="number" min="0" value="${quantity}" aria-label="수량">
+      <button type="button" class="btn-remove" title="이 옵션 삭제">×</button>`;
+    row.querySelector('.btn-remove').addEventListener('click', () => {
+      if (optionRows.children.length > 1) row.remove();
+    });
+    optionRows.appendChild(row);
+    if (focus) row.querySelector('.opt-size').focus();
+  }
+
+  // 마지막 줄의 색상을 이어받아 새 줄 추가 (같은 색 여러 사이즈를 빠르게 입력)
+  document.getElementById('addOptionBtn').addEventListener('click', () => {
+    const last = optionRows.lastElementChild;
+    addOptionRow('', last ? last.querySelector('.opt-color').value : '', 0, true);
+  });
+
+  function resetOptionRows() {
+    optionRows.innerHTML = '';
+    addOptionRow();
+  }
+
+  function readOptionRows() {
+    const seen = new Set();
+    const options = [];
+    [...optionRows.children].forEach((row, i) => {
+      const size = row.querySelector('.opt-size').value.trim().toUpperCase();
+      const color = row.querySelector('.opt-color').value.trim().toUpperCase();
+      const quantity = Math.max(0, Number(row.querySelector('.opt-qty').value) || 0);
+      if (!size) return; // 사이즈가 비어 있는 줄은 무시 (색상만 이어받은 새 줄 포함)
+      if (!color) throw new Error(`${i + 1}번째 옵션의 색상을 입력하세요.`);
+      const key = size + '-' + color;
+      if (seen.has(key)) throw new Error(`중복된 옵션이 있습니다: ${size} / ${color}`);
+      seen.add(key);
+      options.push({ size, color, quantity });
+    });
+    if (!options.length) throw new Error('옵션을 하나 이상 입력하세요.');
+    return options;
+  }
+
+  resetOptionRows();
+
+  // ---------- 상품 이미지 ----------
+  const imagePreview = document.getElementById('pImagePreview');
+  const changeImageInput = document.getElementById('changeImageInput');
+  let changeTarget = null;
+
+  // 업로드 전에 긴 변을 800px 이하 JPEG로 줄여서 DB에 저장되는 크기를 작게 유지
+  function resizeImage(file, maxSize = 800) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('이미지 변환 실패')), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지 파일을 읽을 수 없습니다.')); };
+      img.src = url;
+    });
+  }
+
+  async function uploadImage(productId, file) {
+    const blob = await resizeImage(file);
+    const form = new FormData();
+    form.append('file', blob, productId + '.jpg');
+    const res = await fetch(`/api/products/${encodeURIComponent(productId)}/image`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error('이미지 업로드 실패: ' + res.status);
+    return res.json();
+  }
+
+  document.getElementById('pImage').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) { imagePreview.className = 'image-preview'; return; }
+    imagePreview.src = URL.createObjectURL(file);
+    imagePreview.className = 'image-preview visible';
+  });
+
+  // 재고 표의 이미지 칸 클릭 → 파일 선택 → 해당 상품 이미지 변경
+  stockBody.addEventListener('click', (e) => {
+    const photo = e.target.closest('.photo');
+    if (!photo) return;
+    changeTarget = photo.dataset.product;
+    changeImageInput.value = '';
+    changeImageInput.click();
+  });
+
+  changeImageInput.addEventListener('change', async () => {
+    const file = changeImageInput.files[0];
+    if (!file || !changeTarget) return;
+    try {
+      const p = await uploadImage(changeTarget, file);
+      setStatus('productStatus', `이미지 변경 완료: ${p.name}`);
+      await loadProducts();
+    } catch (err) {
+      setStatus('productStatus', err.message, true);
+    }
+  });
+
+  loadProducts();
+  loadEvents();
+  setInterval(() => { loadProducts(); loadEvents(); }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# 테스트 전용 설정: MySQL 대신 H2 메모리 DB, Kafka 리스너는 시작하지 않음
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: test-group
+
+app:
+  kafka:
+    listener:
+      auto-startup: false
+  purchase:
+    per-book-limit: 50000
+    total-budget: 100000

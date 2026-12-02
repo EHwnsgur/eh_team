@@ -1,0 +1,16 @@
+# 테스트 전용 설정: Kafka 리스너는 시작하지 않음
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+
+app:
+  kafka:
+    listener:
+      auto-startup: false
+    topics:
+      stock-events: mall-stock-events
+      payment-events: mall-payment-events
+    consumer:
+      group-id: mall-payment-service-group
+  payment:
+    limit: 50000
