@@ -109,6 +109,9 @@
 
     button:hover { transform: translateY(-1px); background: #00545c; }
     button:disabled { background: #adb5bd; cursor: not-allowed; transform: none; }
+    button.cancel-btn { width: auto; min-height: 36px; padding: 6px 12px; font-size: 13px; white-space: nowrap;
+      background: #fff; color: var(--danger); border: 1px solid #f1b8a0; }
+    button.cancel-btn:hover { background: #fde8db; }
 
     .status { margin-top: 12px; min-height: 20px; font-size: 13px; color: #3a3a3a; }
     .status.error { color: var(--danger); }
@@ -313,10 +316,11 @@
             <th>금액</th>
             <th>상태</th>
             <th>사유</th>
+            <th>관리</th>
           </tr>
           </thead>
           <tbody id="orderBody">
-          <tr><td colspan="6">주문을 불러오는 중...</td></tr>
+          <tr><td colspan="7">주문을 불러오는 중...</td></tr>
           </tbody>
         </table>
       </div>
@@ -517,7 +521,7 @@
       if (!res.ok) throw new Error('주문 조회 실패: ' + res.status);
       const orders = await res.json();
       if (!orders.length) {
-        orderBody.innerHTML = '<tr><td colspan="6">아직 주문이 없습니다.</td></tr>';
+        orderBody.innerHTML = '<tr><td colspan="7">아직 주문이 없습니다.</td></tr>';
         return;
       }
       orderBody.innerHTML = orders.map((o) => `
@@ -528,9 +532,11 @@
           <td>${won(o.amount)}</td>
           <td>${statusBadge[o.status] || esc(o.status)}</td>
           <td>${esc(o.reason)}</td>
+          <td>${o.status === 'CANCELLED' ? '-'
+              : `<button type="button" class="cancel-btn" data-cancel="${esc(o.orderId)}">주문 취소</button>`}</td>
         </tr>`).join('');
     } catch (err) {
-      orderBody.innerHTML = `<tr><td colspan="6">${esc(err.message)}</td></tr>`;
+      orderBody.innerHTML = `<tr><td colspan="7">${esc(err.message)}</td></tr>`;
     }
   }
 
@@ -597,6 +603,25 @@
   });
 
   loadProducts();
+  // 주문 취소: OrderCancelled 발행 → 상품 서비스가 재고 복구
+  orderBody.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-cancel]');
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/orders/${encodeURIComponent(btn.dataset.cancel)}/cancel`, { method: 'POST' });
+      if (res.status === 409) throw new Error('이미 취소된 주문입니다.');
+      if (!res.ok) throw new Error('주문 취소 실패: ' + res.status);
+      const order = await res.json();
+      setStatus(`주문 취소: ${order.orderId.slice(0, 8)} (${won(order.amount)}) — 재고 차감분은 자동으로 복구됩니다.`);
+      await loadOrders();
+      await loadEvents();
+    } catch (err) {
+      btn.disabled = false;
+      setStatus(err.message, true);
+    }
+  });
+
   loadOrders();
   loadEvents();
   setInterval(() => { loadOrders(); loadEvents(); }, 3000);

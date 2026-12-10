@@ -39,6 +39,9 @@ public class Book {
     /** 주제 분류 (KDC 대분류 이름) */
     @Column(name = "category", length = 30)
     private String category;
+    /** 주제 키워드 (쉼표로 구분, 예: 마케팅, 브랜딩) */
+    @Column(name = "keywords", length = 300)
+    private String keywords;
 
     /** 청구기호 */
     @Column(name = "call_number", length = 50)
