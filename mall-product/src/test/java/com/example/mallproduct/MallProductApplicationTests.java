@@ -28,6 +28,12 @@ class MallProductApplicationTests {
 	@MockitoBean
 	private KafkaTemplate<String, SagaEvent> kafkaTemplate;
 
+	@MockitoBean
+	private OrderClient orderClient;
+
+	@Autowired
+	private DashboardController dashboardController;
+
 	@Autowired
 	private InventoryService inventoryService;
 
@@ -148,6 +154,37 @@ class MallProductApplicationTests {
 				List.of(new ProductController.OptionRequest("M", "GRAY", 4))));
 
 		assertThat(productController.get("HD200").imageVersion()).isEqualTo(version);
+	}
+
+	@Test
+	void dashboardJoinsOrderStatsWithProductCategories() {
+		org.mockito.Mockito.when(orderClient.getStats()).thenReturn(new OrderClient.OrderStats("now", 4, 1, 3, 0, 102000, 4,
+				List.of(new OrderClient.ProductStat("TS100", 2, 3, 57000), new OrderClient.ProductStat("JN300", 1, 1, 45000)),
+				List.of()));
+
+		DashboardController.Dashboard d = dashboardController.dashboard();
+
+		assertThat(d.orderError()).isNull();
+		assertThat(d.orders().monthRevenue()).isEqualTo(102000);
+		assertThat(d.categories()).extracting(DashboardController.CategoryStat::category)
+				.containsExactly("TOP", "BOTTOM", "OUTER", "ETC");
+		assertThat(d.categories().get(0).orders()).isEqualTo(2);     // TS100 → TOP
+		assertThat(d.categories().get(1).amount()).isEqualTo(45000); // JN300 → BOTTOM
+		assertThat(d.products().totalProducts()).isEqualTo(9);
+		assertThat(d.products().soldOutOptions()).isGreaterThan(0);
+	}
+
+	@Test
+	void dashboardStillShowsProductsWhenOrderServiceIsDown() {
+		org.mockito.Mockito.when(orderClient.getStats())
+				.thenThrow(new org.springframework.web.client.ResourceAccessException("connection refused"));
+
+		DashboardController.Dashboard d = dashboardController.dashboard();
+
+		assertThat(d.orders()).isNull();
+		assertThat(d.orderError()).contains("주문 서비스");
+		assertThat(d.products().totalProducts()).isEqualTo(9);
+		assertThat(d.categories()).allMatch(c -> c.orders() == 0);
 	}
 
 	private SagaEvent orderEvent(String type, String orderId, int quantity) {

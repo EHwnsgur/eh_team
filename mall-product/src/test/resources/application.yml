@@ -17,3 +17,7 @@ app:
   kafka:
     listener:
       auto-startup: false
+
+mall:
+  order:
+    url: http://localhost:8080

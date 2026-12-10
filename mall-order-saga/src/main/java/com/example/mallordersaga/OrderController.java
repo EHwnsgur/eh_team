@@ -20,7 +20,14 @@ import java.util.List;
 public class OrderController {
 
     private final OrderSagaService orderSagaService;
+    private final OrderStatsService orderStatsService;
     private final ProductClient productClient;
+
+    /** 관리자 대시보드용 주문 통계 (상품 서비스가 호출) */
+    @GetMapping("/stats")
+    public OrderStatsService.OrderStats stats() {
+        return orderStatsService.stats();
+    }
 
     @PostMapping
     public Order create(@RequestBody CreateOrderRequest request) {

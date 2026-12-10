@@ -284,6 +284,73 @@
     }
 
     .btn-add:hover { background: #f0f7f6; }
+
+    /* ---------- 관리자 대시보드 ---------- */
+    .dash {
+      --series-1: #257de0;
+      --series-2: #f47230;
+      --series-3: #00b894;
+      --series-4: #f2a600;
+      --grid: #e6e1d7;
+      --text-secondary: #6c757d;
+      max-width: 1100px;
+      margin: 16px auto 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 920px) {
+      .dash { grid-template-columns: 1fr 1fr; }
+    }
+
+    .dash h2 { margin-bottom: 4px; }
+    .dash .full-row { grid-column: 1 / -1; }
+
+    .stat-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
+    .stat-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 2px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .stat-list li span { color: var(--text-secondary); }
+    .stat-list li b { font-variant-numeric: tabular-nums; }
+    .stat-list li.hero b { font-size: 20px; }
+    .dash-error { margin-top: 10px; font-size: 13px; color: var(--danger); }
+
+    .donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+    .donut-wrap svg { width: 170px; height: 170px; flex-shrink: 0; }
+    .cat-table { flex: 1; min-width: 220px; border-collapse: collapse; font-size: 13px; }
+    .cat-table th, .cat-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+    .cat-table th:first-child, .cat-table td:first-child { text-align: left; }
+    .cat-table th { color: var(--text-secondary); font-weight: 600; }
+    .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+
+    .week-charts { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 10px; }
+    @media (min-width: 720px) { .week-charts { grid-template-columns: 1fr 1fr; } }
+    .mini-chart { position: relative; }
+    .mini-chart h3 { margin: 0 0 4px; font-size: 14px; }
+    .mini-chart svg { width: 100%; height: auto; display: block; }
+    .axis-text { font-size: 10px; fill: var(--text-secondary); }
+    .axis-text.today { fill: var(--ink); font-weight: 700; }
+    .viz-tip {
+      position: absolute;
+      pointer-events: none;
+      background: #1d242b;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 6px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      display: none;
+      z-index: 5;
+    }
+    .dash details { margin-top: 10px; font-size: 13px; }
+    .dash details summary { cursor: pointer; color: var(--text-secondary); }
   </style>
 </head>
 <body>
@@ -411,6 +478,50 @@
       </div>
     </section>
   </div>
+</div>
+
+<!-- ---------- 관리자 대시보드 (상품 서비스 + 주문 서비스 통계) ---------- -->
+<div class="dash" id="dashboard">
+  <section class="card">
+    <h2>이번 달 거래 현황</h2>
+    <p class="sub" id="monthLabel">주문 서비스 통계 · 5초 자동 갱신</p>
+    <ul class="stat-list" id="monthStats"><li><span>불러오는 중...</span></li></ul>
+    <div class="dash-error" id="orderError" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>현재 상품 현황</h2>
+    <p class="sub">상품 서비스 재고 기준</p>
+    <ul class="stat-list" id="productStats"><li><span>불러오는 중...</span></li></ul>
+  </section>
+
+  <section class="card">
+    <h2>카테고리별 확정 주문 (이번 달)</h2>
+    <p class="sub">결제까지 끝난 주문 수 기준 비율</p>
+    <div class="donut-wrap">
+      <svg id="donut" viewBox="0 0 170 170" role="img" aria-label="카테고리별 확정 주문 비율"></svg>
+      <table class="cat-table">
+        <thead><tr><th>카테고리</th><th>주문</th><th>비율</th><th>수량</th><th>매출</th></tr></thead>
+        <tbody id="catBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>이번 주 거래 통계</h2>
+    <p class="sub" id="weekLabel">월~일, 확정 주문 기준</p>
+    <div class="week-charts">
+      <div class="mini-chart" id="amountChart"><h3>일별 주문액 (원)</h3></div>
+      <div class="mini-chart" id="countChart"><h3>일별 주문 수 (건)</h3></div>
+    </div>
+    <details>
+      <summary>표로 보기</summary>
+      <table class="cat-table" style="width:100%;margin-top:6px">
+        <thead><tr><th>날짜</th><th>주문 수</th><th>수량</th><th>주문액</th></tr></thead>
+        <tbody id="weekBody"></tbody>
+      </table>
+    </details>
+  </section>
 </div>
 
 <script>
@@ -729,9 +840,184 @@
     }
   });
 
+  // ---------- 관리자 대시보드 ----------
+  const CAT_LABEL = { TOP: '상의', BOTTOM: '하의', OUTER: '아우터', ETC: '기타' };
+  const CAT_COLOR = { TOP: 'var(--series-1)', BOTTOM: 'var(--series-2)', OUTER: 'var(--series-3)', ETC: 'var(--series-4)' };
+  const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  const num = (n) => (n ?? 0).toLocaleString('ko-KR');
+  const shortWon = (n) => n >= 10000 ? (n / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '만' : num(n);
+
+  function statRows(rows) {
+    return rows.map(([label, value, hero]) => `<li class="${hero ? 'hero' : ''}"><span>${label}</span><b>${value}</b></li>`).join('');
+  }
+
+  function renderMonth(o, error) {
+    const errBox = $id('orderError');
+    errBox.hidden = !error;
+    errBox.textContent = error || '';
+    if (!o) {
+      $id('monthStats').innerHTML = statRows([['거래 수', '-'], ['거래 확정', '-'], ['진행 중', '-'], ['거래 취소', '-'], ['총 매출', '-', true]]);
+      return;
+    }
+    const today = new Date();
+    $id('monthLabel').textContent = `${today.getFullYear()}년 ${today.getMonth() + 1}월 · 주문 서비스 통계 · 5초 자동 갱신`;
+    $id('monthStats').innerHTML = statRows([
+      ['거래 수', num(o.monthOrders) + '건'],
+      ['거래 확정 (결제 완료)', num(o.monthCompleted) + '건'],
+      ['진행 중', num(o.monthInProgress) + '건'],
+      ['거래 취소 (재고 부족·결제 실패)', num(o.monthCancelled) + '건'],
+      ['판매 수량', num(o.monthQuantity) + '개'],
+      ['총 매출 (확정 주문)', num(o.monthRevenue) + '원', true]
+    ]);
+  }
+
+  function renderProducts(p) {
+    $id('productStats').innerHTML = statRows([
+      ['총 상품 수', num(p.totalProducts) + '개'],
+      ['총 옵션 수 (사이즈·색상)', num(p.totalOptions) + '개'],
+      ['품절 옵션 수', num(p.soldOutOptions) + '개'],
+      ['일부 옵션 품절 상품', num(p.partialSoldOutProducts) + '개'],
+      ['전체 품절 상품', num(p.soldOutProducts) + '개'],
+      ['총 재고 수량', num(p.totalStock) + '개', true]
+    ]);
+  }
+
+  // 도넛: 2px 표면색 테두리로 조각 사이를 띄운다
+  function renderDonut(categories) {
+    const total = categories.reduce((s, c) => s + c.orders, 0);
+    const cx = 85, cy = 85, r = 78, inner = 48;
+    const svg = $id('donut');
+    if (total === 0) {
+      svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${(r + inner) / 2}" fill="none" stroke="var(--grid)" stroke-width="${r - inner}"/>
+        <text x="${cx}" y="${cy + 4}" text-anchor="middle" class="axis-text">확정 주문 없음</text>`;
+    } else {
+      let angle = -Math.PI / 2;
+      const point = (a, rad) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+      svg.innerHTML = categories.filter((c) => c.orders > 0).map((c) => {
+        const sweep = (c.orders / total) * Math.PI * 2;
+        const a0 = angle, a1 = angle + sweep;
+        angle = a1;
+        const tip = `${CAT_LABEL[c.category] || c.category} ${num(c.orders)}건 (${Math.round(c.orders / total * 100)}%)`;
+        if (sweep >= Math.PI * 2 - 1e-6) {
+          return `<circle cx="${cx}" cy="${cy}" r="${(r + inner) / 2}" fill="none" stroke="${CAT_COLOR[c.category]}" stroke-width="${r - inner}"><title>${tip}</title></circle>`;
+        }
+        const large = sweep > Math.PI ? 1 : 0;
+        const [x0, y0] = point(a0, r), [x1, y1] = point(a1, r);
+        const [x2, y2] = point(a1, inner), [x3, y3] = point(a0, inner);
+        return `<path d="M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${inner} ${inner} 0 ${large} 0 ${x3} ${y3} Z"
+          fill="${CAT_COLOR[c.category]}" stroke="var(--panel)" stroke-width="2"><title>${tip}</title></path>`;
+      }).join('') + `<text x="${cx}" y="${cy - 2}" text-anchor="middle" style="font-size:20px;font-weight:800;fill:var(--ink)">${num(total)}</text>
+        <text x="${cx}" y="${cy + 15}" text-anchor="middle" class="axis-text">확정 주문</text>`;
+    }
+    $id('catBody').innerHTML = categories.map((c) => `
+      <tr>
+        <td><i class="key" style="background:${CAT_COLOR[c.category]}"></i>${CAT_LABEL[c.category] || esc(c.category)}</td>
+        <td>${num(c.orders)}</td>
+        <td>${total ? Math.round(c.orders / total * 100) + '%' : '-'}</td>
+        <td>${num(c.quantity)}</td>
+        <td>${num(c.amount)}원</td>
+      </tr>`).join('');
+  }
+
+  function dayLabel(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    return { name: DAY_NAMES[date.getDay()], md: `${m}/${d}`, isToday: date.toDateString() === new Date().toDateString() };
+  }
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  // 막대 차트 하나 (값 하나, 축 하나). 열 전체가 호버 영역
+  function barChart(wrap, days, key, fmtAxis, fmtTip) {
+    const W = 340, H = 170, L = 40, R = 8, T = 10, B = 34;
+    const plotW = W - L - R, plotH = H - T - B;
+    const max = niceMax(Math.max(...days.map((d) => d[key])));
+    const band = plotW / days.length, barW = Math.min(26, band * 0.5);
+    const y = (v) => T + plotH - (v / max) * plotH;
+    let svg = '';
+    [0, 0.5, 1].forEach((f) => {
+      const v = max * f, yy = y(v);
+      svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>
+        <text x="${L - 6}" y="${yy + 3}" text-anchor="end" class="axis-text">${fmtAxis(v)}</text>`;
+    });
+    days.forEach((d, i) => {
+      const x = L + band * i + band / 2, v = d[key], top = y(v), h = T + plotH - top;
+      const lab = dayLabel(d.date);
+      if (h > 0) {
+        const rr = Math.min(4, h, barW / 2);
+        svg += `<path d="M${x - barW / 2} ${T + plotH} V${top + rr} Q${x - barW / 2} ${top} ${x - barW / 2 + rr} ${top}
+          H${x + barW / 2 - rr} Q${x + barW / 2} ${top} ${x + barW / 2} ${top + rr} V${T + plotH} Z" fill="var(--series-1)"/>`;
+      }
+      svg += `<text x="${x}" y="${H - 18}" text-anchor="middle" class="axis-text ${lab.isToday ? 'today' : ''}">${lab.name}</text>
+        <text x="${x}" y="${H - 6}" text-anchor="middle" class="axis-text ${lab.isToday ? 'today' : ''}">${lab.md}</text>
+        <rect x="${L + band * i}" y="${T}" width="${band}" height="${plotH}" fill="transparent" data-i="${i}" style="cursor:default"/>`;
+    });
+    svg += `<line x1="${L}" x2="${W - R}" y1="${T + plotH}" y2="${T + plotH}" stroke="#bdb6aa" stroke-width="1"/>`;
+
+    const title = wrap.querySelector('h3').outerHTML;
+    wrap.innerHTML = `${title}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${wrap.querySelector('h3').textContent}">${svg}</svg><div class="viz-tip"></div>`;
+    const tip = wrap.querySelector('.viz-tip');
+    const svgEl = wrap.querySelector('svg');
+    wrap.querySelectorAll('rect[data-i]').forEach((rect) => {
+      rect.addEventListener('mouseenter', () => {
+        const d = days[Number(rect.dataset.i)], lab = dayLabel(d.date);
+        const box = svgEl.getBoundingClientRect(), scale = box.width / W;
+        const i = Number(rect.dataset.i);
+        tip.innerHTML = `<b>${lab.md} (${lab.name})</b><br>${fmtTip(d)}`;
+        tip.style.left = (L + band * i + band / 2) * scale + 'px';
+        tip.style.top = (y(d[key]) * scale + svgEl.offsetTop - 6) + 'px';
+        tip.style.display = 'block';
+      });
+      rect.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    });
+  }
+
+  function renderWeekly(weekly) {
+    const days = weekly && weekly.length ? weekly : [];
+    if (!days.length) {
+      $id('amountChart').innerHTML = '<h3>일별 주문액 (원)</h3><p class="sub">주문 통계 없음</p>';
+      $id('countChart').innerHTML = '<h3>일별 주문 수 (건)</h3><p class="sub">주문 통계 없음</p>';
+      $id('weekBody').innerHTML = '';
+      return;
+    }
+    const first = dayLabel(days[0].date), last = dayLabel(days[days.length - 1].date);
+    $id('weekLabel').textContent = `${first.md}(${first.name}) ~ ${last.md}(${last.name}), 확정 주문 기준 · 막대에 마우스를 올리면 값이 보입니다`;
+    const tipText = (d) => `주문액 ${num(d.amount)}원<br>주문 ${num(d.orders)}건 · 수량 ${num(d.quantity)}개`;
+    barChart($id('amountChart'), days, 'amount', shortWon, tipText);
+    barChart($id('countChart'), days, 'orders', (v) => Number.isInteger(v) ? num(v) : '', tipText);
+    $id('weekBody').innerHTML = days.map((d) => {
+      const lab = dayLabel(d.date);
+      return `<tr><td>${lab.md} (${lab.name})</td><td>${num(d.orders)}</td><td>${num(d.quantity)}</td><td>${num(d.amount)}원</td></tr>`;
+    }).join('');
+  }
+
+  const $id = (id) => document.getElementById(id);
+
+  async function loadDashboard() {
+    try {
+      const res = await fetch('/api/dashboard');
+      if (!res.ok) throw new Error('대시보드 조회 실패: ' + res.status);
+      const d = await res.json();
+      renderMonth(d.orders, d.orderError);
+      renderProducts(d.products);
+      renderDonut(d.categories || []);
+      renderWeekly(d.orders ? d.orders.weekly : []);
+    } catch (err) {
+      $id('orderError').hidden = false;
+      $id('orderError').textContent = err.message;
+    }
+  }
+
   loadProducts();
   loadEvents();
+  loadDashboard();
   setInterval(() => { loadProducts(); loadEvents(); }, 3000);
+  setInterval(loadDashboard, 5000);
 </script>
 </body>
 </html>

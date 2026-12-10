@@ -3,6 +3,7 @@ package com.example.mallordersaga;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,7 @@ public class OrderSagaService {
     private final OrderRepository orderRepository;
     private final OrderProducer orderProducer;
     private final SagaEventLogRepository sagaEventLogRepository;
+    private final Clock clock;
 
     public Order createOrder(ProductClient.OptionResponse option, int quantity) {
         String orderId = UUID.randomUUID().toString();
@@ -30,7 +32,7 @@ public class OrderSagaService {
                 option.price() * quantity,
                 OrderStatus.CREATED,
                 null,
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         orderRepository.save(order);
 

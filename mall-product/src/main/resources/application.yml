@@ -34,3 +34,7 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+mall:
+  order:
+    url: ${MALL_ORDER_URL:http://mall-order-saga-service:8080}
