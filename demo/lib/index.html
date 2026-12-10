@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.MOCK_SERVICE = 'book';</script>
+<script src="mock.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>도서관 - 자료 검색</title>
+<meta name="claude:search" content="도서 통합정보시스템 데모의 자료 검색 화면. 서명·저자·ISBN으로 소장 도서를 찾고 사서가 소장 정보를 등록·수정합니다. 서버 대신 브라우저 안의 가짜 API로 동작합니다.">
+  <style>
+    :root {
+      --bg: #f4f6f1;
+      --panel: #fcfdf9;
+      --ink: #1d242b;
+      --accent: #2f5d50;
+      --accent-soft: #a7c7b9;
+      --danger: #bb3e03;
+      --line: #d9ddd2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 10% 10%, #e3efe6 0, transparent 35%),
+                  radial-gradient(circle at 90% 90%, #f3ead8 0, transparent 30%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    nav {
+      max-width: 1100px;
+      margin: 0 auto 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+
+    nav a {
+      text-decoration: none;
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    nav a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 920px) {
+      .container { grid-template-columns: 360px 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+      min-width: 0;
+    }
+
+    .full { grid-column: 1 / -1; }
+    .kw { display: inline-block; margin: 0 2px 2px 0; padding: 1px 8px; border-radius: 999px; background: #eef2f7; color: #3d4b5c; font-size: 12px; white-space: nowrap; }
+    .stack { display: grid; gap: 16px; min-width: 0; align-content: start; }
+
+    h1 { margin: 0 0 12px; font-size: 26px; letter-spacing: 0.5px; }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    .sub { margin: 0 0 16px; color: #495057; font-size: 14px; }
+
+    form { display: grid; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #bfc5b8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+      font-family: inherit;
+    }
+
+    textarea { resize: vertical; min-height: 60px; }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); background: #234539; }
+    button:disabled { background: #adb5bd; cursor: not-allowed; transform: none; }
+    button.light { background: #e7ece3; color: var(--ink); }
+    button.light:hover { background: #d8e0d2; }
+    button.danger { background: #fde8db; color: var(--danger); }
+    button.danger:hover { background: #fbd3c0; }
+    button.small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    .status { margin-top: 10px; min-height: 20px; font-size: 13px; color: #3a3a3a; }
+    .status.error { color: var(--danger); }
+    .hint { font-size: 12px; color: #6c757d; line-height: 1.7; margin-top: 12px; }
+
+    .event-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .event-table th, .event-table td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 9px 8px;
+      vertical-align: top;
+    }
+    .event-table th { background: #eef1ea; position: sticky; top: 0; }
+    .scroll { max-height: 46vh; overflow: auto; }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #1f4036;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.danger { background: #fde8db; color: var(--danger); }
+    .badge.wait { background: #fff3bf; color: #8a6d00; }
+    .badge.gray { background: #e9ecef; color: #495057; }
+    .badge.new { background: #dbe8ff; color: #1f4f9c; }
+
+    .mono { font-family: Consolas, monospace; font-size: 12px; }
+    .muted { color: #6c757d; font-size: 12px; }
+  </style>
+</head>
+<body>
+<nav>
+  <span class="brand">📚 도서 통합정보시스템</span>
+  <a class="active" data-port="30501" href="#">자료 검색</a>
+  <a data-port="30500" href="#">희망도서</a>
+  <a data-port="30503" href="#">구매·예산</a>
+</nav>
+
+<div class="container">
+  <section class="card full">
+    <h1>자료 검색</h1>
+    <p class="sub">서명·저자·출판사·ISBN·주제 키워드로 소장 자료를 찾습니다. (예: 마케팅을 검색하면 마케팅 관련 도서가 모두 나옵니다)</p>
+    <form id="searchForm">
+      <input id="q" placeholder="예: 마케팅, 쿠버네티스, 김도윤, 9788900000011">
+      <select id="category">
+        <option value="">전체 분류</option>
+        <option>총류</option><option>철학</option><option>종교</option><option>사회과학</option>
+        <option>자연과학</option><option>기술과학</option><option>예술</option><option>언어</option>
+        <option>문학</option><option>역사</option><option>신착</option>
+      </select>
+      <button type="submit">검색</button>
+    </form>
+    <div class="hint" id="wishHint" hidden>
+      찾는 책이 없나요? <a id="wishLink" href="#">희망도서 신청하기 →</a>
+    </div>
+  </section>
+
+  <section class="card full">
+    <h2>소장 자료 <span class="muted" id="count"></span></h2>
+    <p class="sub">희망도서로 입고된 자료는 <span class="badge new">희망도서</span>로 표시됩니다. (5초 자동 갱신)</p>
+    <div class="scroll">
+      <table class="event-table">
+        <thead>
+        <tr>
+          <th>서명 / 저자</th>
+          <th>분류</th>
+          <th>주제 키워드</th>
+          <th>청구기호</th>
+          <th>소장 위치</th>
+          <th>권수</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody id="bookBody"><tr><td colspan="7">불러오는 중...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">새 도서 등록 및 수정</h2>
+    <p class="sub" id="formSub">새 도서를 등록, 수정합니다. 목록의 '수정'을 누르면 소장 정보를 고칠 수 있습니다.</p>
+    <form id="bookForm">
+      <div><label for="fIsbn">ISBN (13자리)</label><input id="fIsbn" required></div>
+      <div><label for="fTitle">서명</label><input id="fTitle" required></div>
+      <div class="row2">
+        <div><label for="fAuthor">저자</label><input id="fAuthor"></div>
+        <div><label for="fPublisher">출판사</label><input id="fPublisher"></div>
+      </div>
+      <div class="row2">
+        <div><label for="fYear">발행년</label><input id="fYear" type="number" min="1900" max="2100"></div>
+        <div><label for="fCategory">분류</label>
+          <select id="fCategory">
+            <option>총류</option><option>철학</option><option>종교</option><option>사회과학</option>
+            <option>자연과학</option><option selected>기술과학</option><option>예술</option><option>언어</option>
+            <option>문학</option><option>역사</option><option>신착</option>
+          </select>
+        </div>
+      </div>
+      <div><label for="fKeywords">주제 키워드 (쉼표로 구분)</label><input id="fKeywords" placeholder="마케팅, 브랜딩, 소비자"></div>
+      <div class="row2">
+        <div><label for="fCall">청구기호</label><input id="fCall" placeholder="005.1-홍12"></div>
+        <div><label for="fCopies">소장 권수</label><input id="fCopies" type="number" min="0" value="1"></div>
+      </div>
+      <div><label for="fLocation">소장 위치</label><input id="fLocation" placeholder="2층 디지털자료실"></div>
+      <div class="row2">
+        <button type="submit" id="saveBtn">등록</button>
+        <button type="button" class="light" id="cancelEdit">새로 입력</button>
+      </div>
+    </form>
+    <div id="formStatus" class="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>이벤트 로그</h2>
+    <p class="sub">도서 서비스가 받은 구매 완료 이벤트와 입고 결과입니다.</p>
+    <div class="scroll">
+      <table class="event-table">
+        <thead><tr><th>시간</th><th>이벤트</th><th>서명</th><th>비고</th></tr></thead>
+        <tbody id="eventBody"><tr><td colspan="4">불러오는 중...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  const host = location.hostname;
+  document.querySelectorAll('nav a[data-port]').forEach((a) => {
+    a.href = window.MOCK_PAGES[a.dataset.port];
+  });
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const $ = (id) => document.getElementById(id);
+  let books = [];
+  let editing = null;
+
+  function setStatus(msg, isError = false) {
+    $('formStatus').textContent = msg;
+    $('formStatus').className = isError ? 'status error' : 'status';
+  }
+
+  async function loadBooks() {
+    const q = $('q').value.trim();
+    try {
+      const params = new URLSearchParams({ q, category: $('category').value });
+      const res = await fetch('/api/books?' + params);
+      if (!res.ok) throw new Error('검색 실패: ' + res.status);
+      books = await res.json();
+      $('count').textContent = `(${books.length}건)`;
+      $('bookBody').innerHTML = books.length ? books.map((b) => `
+        <tr>
+          <td><b>${esc(b.title)}</b> ${b.source === '희망도서' ? '<span class="badge new">희망도서</span>' : ''}<br>
+            <span class="muted">${esc(b.author || '-')} · ${esc(b.publisher || '-')}${b.pubYear ? ' · ' + b.pubYear : ''}</span><br>
+            <span class="mono">${esc(b.isbn)}</span></td>
+          <td>${esc(b.category || '-')}</td>
+          <td>${(b.keywords || '').split(',').map((k) => k.trim()).filter(Boolean).map((k) => `<span class="kw">${esc(k)}</span>`).join(' ') || '-'}</td>
+          <td class="mono">${esc(b.callNumber || '-')}</td>
+          <td>${esc(b.location || '-')}</td>
+          <td>${b.copies > 0 ? b.copies + '권' : '<span class="badge danger">없음</span>'}</td>
+          <td><button type="button" class="light small" data-edit="${esc(b.isbn)}">수정</button></td>
+        </tr>`).join('') : '<tr><td colspan="7">검색 결과가 없습니다.</td></tr>';
+
+      $('wishHint').hidden = !(q && books.length === 0);
+      $('wishLink').href = `request.html?title=${encodeURIComponent(q)}`;
+    } catch (err) {
+      $('bookBody').innerHTML = `<tr><td colspan="7">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  async function loadEvents() {
+    try {
+      const res = await fetch('/api/events');
+      if (!res.ok) throw new Error('이벤트 조회 실패: ' + res.status);
+      const events = await res.json();
+      const label = {
+        PurchaseCompleted: 'PurchaseCompleted (구매 완료 수신)',
+        BookShelved: '<b>BookShelved</b> (입고 완료)',
+        ShelveFailed: '<span class="badge danger">ShelveFailed</span> (입고 실패)'
+      };
+      $('eventBody').innerHTML = events.length ? events.map((e) => `
+        <tr>
+          <td>${e.createdAt ? new Date(e.createdAt).toLocaleString() : '-'}</td>
+          <td>${label[e.eventType] || esc(e.eventType)}</td>
+          <td>${esc(e.title)}</td>
+          <td>${esc(e.reason)}</td>
+        </tr>`).join('') : '<tr><td colspan="4">아직 이벤트가 없습니다.</td></tr>';
+    } catch (err) {
+      $('eventBody').innerHTML = `<tr><td colspan="4">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  function startEdit(isbn) {
+    const b = books.find((x) => x.isbn === isbn);
+    if (!b) return;
+    editing = isbn;
+    $('fIsbn').value = b.isbn; $('fIsbn').disabled = true;
+    $('fTitle').value = b.title || ''; $('fAuthor').value = b.author || '';
+    $('fPublisher').value = b.publisher || ''; $('fYear').value = b.pubYear || '';
+    $('fCategory').value = b.category || '기술과학'; $('fCall').value = b.callNumber || '';
+    $('fKeywords').value = b.keywords || '';
+    $('fCopies').value = b.copies; $('fLocation').value = b.location || '';
+    $('formTitle').textContent = '새 도서 등록 및 수정 · 수정 중';
+    $('formSub').textContent = `「${b.title}」의 위치·청구기호·권수 등을 수정합니다.`;
+    $('saveBtn').textContent = '수정 저장';
+    setStatus('');
+    $('bookForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function resetForm() {
+    editing = null;
+    $('bookForm').reset();
+    $('fIsbn').disabled = false;
+    $('formTitle').textContent = '새 도서 등록 및 수정';
+    $('formSub').textContent = "새 도서를 등록, 수정합니다. 목록의 '수정'을 누르면 소장 정보를 고칠 수 있습니다.";
+    $('saveBtn').textContent = '등록';
+  }
+
+  $('bookBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-edit]');
+    if (btn) startEdit(btn.dataset.edit);
+  });
+  $('cancelEdit').addEventListener('click', () => { resetForm(); setStatus(''); });
+
+  $('bookForm').addEventListener('submit', async (evt) => {
+    evt.preventDefault();
+    const payload = {
+      isbn: $('fIsbn').value.replace(/[-\s]/g, ''),
+      title: $('fTitle').value.trim(),
+      author: $('fAuthor').value.trim(),
+      publisher: $('fPublisher').value.trim(),
+      pubYear: $('fYear').value ? Number($('fYear').value) : null,
+      category: $('fCategory').value,
+      keywords: $('fKeywords').value.split(',').map((k) => k.trim()).filter(Boolean).join(', '),
+      callNumber: $('fCall').value.trim(),
+      location: $('fLocation').value.trim(),
+      copies: Number($('fCopies').value) || 0
+    };
+    try {
+      const res = await fetch(editing ? `/api/books/${encodeURIComponent(editing)}` : '/api/books', {
+        method: editing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 409) throw new Error('이미 등록된 ISBN입니다.');
+      if (!res.ok) throw new Error('저장 실패: ' + res.status);
+      const b = await res.json();
+      setStatus(`${editing ? '수정' : '등록'} 완료: ${b.title}`);
+      resetForm();
+      await loadBooks();
+    } catch (err) {
+      setStatus(err.message, true);
+    }
+  });
+
+  $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadBooks(); });
+  $('category').addEventListener('change', loadBooks);
+
+  loadBooks();
+  loadEvents();
+  setInterval(() => { loadBooks(); loadEvents(); }, 5000);
+</script>
+</body>
+</html>
