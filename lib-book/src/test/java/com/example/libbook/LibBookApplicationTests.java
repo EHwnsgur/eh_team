@@ -49,6 +49,17 @@ class LibBookApplicationTests {
 	}
 
 	@Test
+	void searchFindsBooksBySubjectKeyword() {
+		// 서명에 '마케팅'이 없어도 주제 키워드로 찾는다
+		assertThat(bookController.search("마케팅", "")).extracting(Book::getTitle)
+				.contains("마케팅 원론 첫걸음", "브랜드는 어떻게 기억되는가", "소비자 심리 읽기", "카피라이팅 실전 노트")
+				.doesNotContain("쿠버네티스 첫걸음");
+		// 여러 단어는 모두 들어 있는 자료만
+		assertThat(bookController.search("디지털 마케팅", "")).extracting(Book::getTitle)
+				.containsExactly("데이터로 하는 디지털 마케팅");
+	}
+
+	@Test
 	void purchasedBookIsShelvedInNewArrivalCorner() {
 		bookSagaConsumer.consumePurchaseEvent(purchased("req-1", "979-11-0000001-7"));
 

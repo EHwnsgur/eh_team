@@ -18,6 +18,8 @@ public class OrderSagaService {
     private final SagaEventLogRepository sagaEventLogRepository;
     private final Clock clock;
 
+    public static final String CUSTOMER_CANCEL_REASON = "고객 주문 취소";
+
     public Order createOrder(ProductClient.OptionResponse option, int quantity) {
         String orderId = UUID.randomUUID().toString();
 
@@ -114,6 +116,20 @@ public class OrderSagaService {
         );
         sagaEventLogRepository.save(SagaEventLog.of("ORDER_SERVICE", cancelEvent));
         orderProducer.publishOrderCancelled(cancelEvent);
+    }
+
+    /**
+     * 고객 주문 취소. 이미 취소된 주문만 막는다.
+     * OrderCancelled가 발행되면 상품 서비스가 차감했던 재고를 복구한다(재고 차감 전이면 복구할 것이 없음).
+     */
+    public Order cancelByCustomer(String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("order not found: " + orderId));
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new IllegalStateException("이미 취소된 주문입니다.");
+        }
+        cancelOrder(orderId, CUSTOMER_CANCEL_REASON);
+        return orderRepository.findById(orderId).orElse(order);
     }
 
     public void logIncomingEvent(String source, SagaEvent event) {

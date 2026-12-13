@@ -38,6 +38,18 @@ public class OrderController {
         return orderSagaService.createOrder(option, request.getQuantity());
     }
 
+    /** 고객 주문 취소 → OrderCancelled 발행, 상품 서비스가 재고 복구 */
+    @PostMapping("/{orderId}/cancel")
+    public Order cancel(@PathVariable String orderId) {
+        try {
+            return orderSagaService.cancelByCustomer(orderId);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage());
+        }
+    }
+
     @GetMapping
     public List<Order> list() {
         return orderSagaService.findAll();

@@ -91,6 +91,33 @@ class MallOrderSagaApplicationTests {
     }
 
     @Test
+    void customerCancelPublishesOrderCancelledAndLatePaymentIsIgnored() {
+        Order order = createOrder(1);
+        orderSagaConsumer.consumeStockEvent(event("StockReserved", order, null));
+
+        Order cancelled = orderController.cancel(order.getOrderId());
+
+        assertThat(cancelled.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(cancelled.getReason()).isEqualTo(OrderSagaService.CUSTOMER_CANCEL_REASON);
+        verify(kafkaTemplate).send(eq("mall-order-events"), eq(order.getOrderId()),
+                argThat(e -> "OrderCancelled".equals(e.getEventType())));
+
+        // 취소 뒤 늦게 온 결제 완료는 주문을 되살리지 않는다
+        orderSagaConsumer.consumePaymentEvent(event("PaymentCompleted", order, null));
+        assertThat(statusOf(order)).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void cancellingTwiceIsRejected() {
+        Order order = createOrder(1);
+        orderController.cancel(order.getOrderId());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> orderController.cancel(order.getOrderId()))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("409");
+    }
+
+    @Test
     void restockEventDoesNotChangeOrders() {
         Order order = createOrder(1);
         SagaEvent restocked = new SagaEvent("StockRestocked", null, "TS100", "TS100-M-BLACK", 5, null, "재입고");
