@@ -36,6 +36,26 @@ spec:
               value: org.hibernate.dialect.MySQLDialect
             - name: MALL_PRODUCT_URL
               value: http://mall-product-service:8080
+            # 실제 이메일 발송용 (선택). Secret mall-mail-secret이 없으면 모의 발송으로 동작
+            - name: SPRING_MAIL_HOST
+              valueFrom:
+                secretKeyRef: { name: mall-mail-secret, key: host, optional: true }
+            - name: SPRING_MAIL_PORT
+              valueFrom:
+                secretKeyRef: { name: mall-mail-secret, key: port, optional: true }
+            - name: SPRING_MAIL_USERNAME
+              valueFrom:
+                secretKeyRef: { name: mall-mail-secret, key: username, optional: true }
+            - name: SPRING_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: mall-mail-secret, key: password, optional: true }
+            - name: APP_MAIL_FROM
+              valueFrom:
+                secretKeyRef: { name: mall-mail-secret, key: username, optional: true }
+            - name: SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH
+              value: "true"
+            - name: SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE
+              value: "true"
 ---
 apiVersion: v1
 kind: Service

@@ -21,7 +21,7 @@ public class RestockAlertController {
     private final RestockAlertService restockAlertService;
     private final ProductClient productClient;
 
-    /** 재입고 알림 신청 (품절 옵션만 가능) */
+    /** 재입고 알림 신청 (품절 옵션만 가능, 알림은 이메일로만 발송) */
     @PostMapping("/alerts")
     public RestockSubscription subscribe(@RequestBody SubscribeRequest request) {
         if (isBlank(request.optionId()) || isBlank(request.customerName()) || isBlank(request.contact())) {
@@ -38,6 +38,8 @@ public class RestockAlertController {
 
         try {
             return restockAlertService.subscribe(option, request.customerName().trim(), request.contact().trim());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage());
         }

@@ -31,3 +31,8 @@ spring:
 mall:
   product:
     url: ${MALL_PRODUCT_URL:http://mall-product-service:8080}
+
+# 실제 메일 발송: SPRING_MAIL_HOST 등을 설정하면 발송, 없으면 모의 발송(로그 + 발송 이력만)
+app:
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@msa-mall.local}
