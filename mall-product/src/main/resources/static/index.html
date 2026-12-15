@@ -270,7 +270,7 @@
     .setting:last-of-type { border-bottom: 0; }
     .setting .name { font-weight: 600; font-size: 13.5px; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
     .setting label.opt { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; font-weight: 400; cursor: pointer; }
-    .info { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #c9bcb3; color: var(--muted); font-size: 10px; font-weight: 700; cursor: help; }
+    .tip-i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #c9bcb3; color: var(--muted); font-size: 10px; font-weight: 700; cursor: help; }
     .saved { margin-left: auto; font-size: 12px; color: var(--green); font-weight: 600; }
     .preview { background: var(--orange-soft); border-radius: 14px; padding: 14px 16px; line-height: 1.7; font-size: 13.5px; }
     .preview .headline { font-weight: 700; font-size: 15px; }
@@ -554,7 +554,7 @@
         <div class="card">
           <h2>알림 발송 설정<span class="saved" id="savedMsg"></span></h2>
           <div class="setting">
-            <div class="name">발송 방식 <span class="info" title="자동: 입고되면(StockRestocked 이벤트) 바로 발송합니다.&#10;수동: 표의 [발송] 버튼을 눌러야 발송합니다.">i</span></div>
+            <div class="name">발송 방식 <span class="tip-i" title="자동: 입고되면(StockRestocked 이벤트) 바로 발송합니다.&#10;수동: 표의 [발송] 버튼을 눌러야 발송합니다.">i</span></div>
             <label class="opt"><input type="radio" name="sendMode" value="AUTO"> 자동 발송</label>
             <label class="opt"><input type="radio" name="sendMode" value="MANUAL"> 수동 발송</label>
           </div>
@@ -564,7 +564,7 @@
             <div class="hint" style="margin-top:4px">재입고 알림은 이메일로만 발송합니다.</div>
           </div>
           <div class="setting">
-            <div class="name">최소 발송 기준 재고 <span class="info" title="자동 발송은 입고 후 재고가 이 수량 이상일 때만 보냅니다.&#10;수동 발송은 재고가 1개 이상이면 가능합니다.">i</span></div>
+            <div class="name">최소 발송 기준 재고 <span class="tip-i" title="자동 발송은 입고 후 재고가 이 수량 이상일 때만 보냅니다.&#10;수동 발송은 재고가 1개 이상이면 가능합니다.">i</span></div>
             <select id="minStock">
               <option value="1">1개 이상</option>
               <option value="3">3개 이상</option>
@@ -573,7 +573,7 @@
             </select>
           </div>
           <div class="setting">
-            <div class="name">발송 대상 <span class="info" title="신청 순서대로: 재고 수량만큼 먼저 신청한 고객에게만 보내고 나머지는 대기로 남깁니다.">i</span></div>
+            <div class="name">발송 대상 <span class="tip-i" title="신청 순서대로: 재고 수량만큼 먼저 신청한 고객에게만 보내고 나머지는 대기로 남깁니다.">i</span></div>
             <label class="opt"><input type="radio" name="targetMode" value="ALL"> 전체 신청 고객</label>
             <label class="opt"><input type="radio" name="targetMode" value="FIFO"> 신청 순서대로</label>
           </div>
