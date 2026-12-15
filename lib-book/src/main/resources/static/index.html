@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>도서관 - 자료 검색</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #f4f6f1;
@@ -38,6 +41,8 @@
     }
 
     nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+    nav a.brand { border: 0; background: none; padding: 0; font-size: 18px; font-weight: 800; color: var(--ink); }
+    nav a.admin-link { margin-left: auto; }
 
     nav a {
       text-decoration: none;
@@ -148,14 +153,87 @@
 
     .mono { font-family: Consolas, monospace; font-size: 12px; }
     .muted { color: #6c757d; font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    .reserved { color: #8a6d00; font-size: 12px; white-space: nowrap; }
+
+    /* 대출 신청 창 */
+    dialog { border: 0; border-radius: 16px; padding: 22px; width: min(380px, 92vw); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2); }
+    dialog::backdrop { background: rgba(29, 36, 43, 0.35); }
+    dialog h3 { margin: 0 0 4px; font-size: 18px; }
+    dialog .book-name { margin: 0 0 14px; color: #495057; font-size: 14px; }
+
+    /* ===== 도서관 시그니처 하늘 테마 (관리자 화면과 같은 디자인) ===== */
+    :root {
+      --bg: #f1f8fd; --panel: #fafdff; --ink: #22303b; --accent: #2b8fd6; --accent-soft: #dcf0fc;
+      --accent-dark: #1d74b5; --danger: #e0245e; --line: #dceaf4; --muted: #74838f;
+    }
+    html { background: #bfe2f6; }
+    body {
+      max-width: 1180px; margin: 22px auto; min-height: calc(100vh - 44px); padding: 26px 30px 36px;
+      background: var(--bg); border-radius: 28px; box-shadow: 0 20px 50px rgba(30, 100, 150, 0.18);
+      font-family: "Poppins", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; color: var(--ink);
+    }
+    nav {
+      background: linear-gradient(90deg, #5bb6ee, #2b8fd6); border-radius: 18px; padding: 12px 16px;
+      box-shadow: 0 8px 20px rgba(30, 100, 150, 0.15); margin-bottom: 20px;
+    }
+    nav a.brand, nav .brand { color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; }
+    nav a { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); font-weight: 500; padding: 7px 14px; }
+    nav a:hover { background: rgba(255, 255, 255, 0.15); }
+    nav a.active { background: #fff; color: #2b8fd6; border-color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgba(30, 100, 150, 0.15); }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: none; }
+    h1 { color: #2b8fd6; font-size: 26px; font-weight: 700; letter-spacing: 0; }
+    h2 { color: #2b8fd6; font-size: 17px; font-weight: 600; }
+    h3 { color: #2b8fd6; }
+    .sub, .hint, .muted { color: var(--muted); }
+    .sub { font-size: 12.5px; }
+    label { font-weight: 600; }
+    input, select, textarea { border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #dcf0fc; border-color: #2b8fd6; }
+    input[type=radio], input[type=checkbox] { accent-color: #2b8fd6; }
+    button { background: #2b8fd6; color: #fff; font-family: inherit; font-weight: 600; border-radius: 10px; }
+    button:hover { background: #1d74b5; transform: none; }
+    button:disabled { background: #d9d3cf; color: #fff; }
+    button.light { background: #dcf0fc; color: #1d74b5; }
+    button.light:hover { background: #dcf0fc; filter: brightness(0.96); }
+    button.danger, button.cancel-btn { background: #fdecef; color: #e0245e; border: 0; }
+    button.danger:hover, button.cancel-btn:hover { background: #fbd9e1; }
+    .status { color: #1f9d55; font-weight: 500; }
+    .status.error { color: #e0245e; }
+    .event-table { font-size: 13px; }
+    .event-table th { background: var(--panel); color: #2b8fd6; font-weight: 600; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+    .event-table td { border-bottom: 1px solid var(--line); }
+    .badge { background: #e6f5ec; color: #1f9d55; font-weight: 600; }
+    .badge.danger { background: #fdecef; color: #e0245e; }
+    .badge.wait { background: #fff1d6; color: #a66300; }
+    .badge.gray { background: #f0ebe7; color: #6c625b; }
+    .badge.new, .badge.ready { background: #dcf0fc; color: #1d74b5; }
+    .summary { background: #dcf0fc; border: 0; border-radius: 12px; }
+    .summary.soldout, .check-result.held { background: #fdecef; color: #e0245e; }
+    .check-result { background: #dcf0fc; }
+    .alert-link { color: #1d74b5; }
+    .product { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .product.selected { border-color: #2b8fd6; box-shadow: 0 0 0 2px #dcf0fc; }
+    .product-price { color: #1d74b5; }
+    .size-chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; font-family: inherit; }
+    .size-chip:hover { border-color: #2b8fd6; background: #fff; }
+    .size-chip.out { background: #fdecef; color: #e0245e; border-color: #f7c6d3; }
+    .size-chip.active { background: #2b8fd6; border-color: #2b8fd6; color: #fff; }
+    .chip.active { background: #2b8fd6; border-color: #2b8fd6; }
+    .step.done { color: #2b8fd6; }
+    .kw { background: #dcf0fc; color: #1d74b5; }
+    .reserved { color: #a66300; }
+    dialog { border-radius: 18px; font-family: inherit; }
+    dialog h3 { color: #2b8fd6; }
+    @media (max-width: 800px) { body { margin: 0; border-radius: 0; padding: 16px; } }
   </style>
 </head>
 <body>
 <nav>
-  <span class="brand">📚 도서 통합정보시스템</span>
+  <a class="brand" data-port="30501" href="#" title="자료 검색으로">📚 도서 통합정보시스템</a>
   <a class="active" data-port="30501" href="#">자료 검색</a>
   <a data-port="30500" href="#">희망도서</a>
-  <a data-port="30503" href="#">구매·예산</a>
+  <a class="admin-link" data-port="30503" href="#">관리자</a>
 </nav>
 
 <div class="container">
@@ -190,7 +268,7 @@
           <th>청구기호</th>
           <th>소장 위치</th>
           <th>권수</th>
-          <th></th>
+          <th>대출</th>
         </tr>
         </thead>
         <tbody id="bookBody"><tr><td colspan="7">불러오는 중...</td></tr></tbody>
@@ -198,51 +276,39 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2 id="formTitle">새 도서 등록 및 수정</h2>
-    <p class="sub" id="formSub">새 도서를 등록, 수정합니다. 목록의 '수정'을 누르면 소장 정보를 고칠 수 있습니다.</p>
-    <form id="bookForm">
-      <div><label for="fIsbn">ISBN (13자리)</label><input id="fIsbn" required></div>
-      <div><label for="fTitle">서명</label><input id="fTitle" required></div>
-      <div class="row2">
-        <div><label for="fAuthor">저자</label><input id="fAuthor"></div>
-        <div><label for="fPublisher">출판사</label><input id="fPublisher"></div>
-      </div>
-      <div class="row2">
-        <div><label for="fYear">발행년</label><input id="fYear" type="number" min="1900" max="2100"></div>
-        <div><label for="fCategory">분류</label>
-          <select id="fCategory">
-            <option>총류</option><option>철학</option><option>종교</option><option>사회과학</option>
-            <option>자연과학</option><option selected>기술과학</option><option>예술</option><option>언어</option>
-            <option>문학</option><option>역사</option><option>신착</option>
-          </select>
-        </div>
-      </div>
-      <div><label for="fKeywords">주제 키워드 (쉼표로 구분)</label><input id="fKeywords" placeholder="마케팅, 브랜딩, 소비자"></div>
-      <div class="row2">
-        <div><label for="fCall">청구기호</label><input id="fCall" placeholder="005.1-홍12"></div>
-        <div><label for="fCopies">소장 권수</label><input id="fCopies" type="number" min="0" value="1"></div>
-      </div>
-      <div><label for="fLocation">소장 위치</label><input id="fLocation" placeholder="2층 디지털자료실"></div>
-      <div class="row2">
-        <button type="submit" id="saveBtn">등록</button>
-        <button type="button" class="light" id="cancelEdit">새로 입력</button>
-      </div>
-    </form>
-    <div id="formStatus" class="status"></div>
-  </section>
-
-  <section class="card">
-    <h2>이벤트 로그</h2>
-    <p class="sub">도서 서비스가 받은 구매 완료 이벤트와 입고 결과입니다.</p>
+  <section class="card full">
+    <h2>대출 신청 내역</h2>
+    <p class="sub">온라인으로 대출을 신청(예약)한 내역입니다. 대출 예약 중인 신청은 취소할 수 있고, 취소하면 대출 가능 권수가 돌아옵니다.</p>
     <div class="scroll">
       <table class="event-table">
-        <thead><tr><th>시간</th><th>이벤트</th><th>서명</th><th>비고</th></tr></thead>
-        <tbody id="eventBody"><tr><td colspan="4">불러오는 중...</td></tr></tbody>
+        <thead>
+        <tr>
+          <th>신청일</th>
+          <th>도서</th>
+          <th>신청자</th>
+          <th>상태</th>
+          <th>관리</th>
+        </tr>
+        </thead>
+        <tbody id="loanBody"><tr><td colspan="5">불러오는 중...</td></tr></tbody>
       </table>
     </div>
+    <div id="loanStatus" class="status"></div>
   </section>
 </div>
+
+<dialog id="loanDialog">
+  <form id="loanForm" method="dialog">
+    <h3>대출 신청</h3>
+    <p class="book-name" id="loanBook"></p>
+    <div><label for="loanName">이름</label><input id="loanName" placeholder="홍길동" required></div>
+    <div><label for="loanContact">연락처</label><input id="loanContact" placeholder="010-0000-0000 또는 이메일" required></div>
+    <div class="row2">
+      <button type="submit">대출 신청</button>
+      <button type="button" class="light" id="loanClose">닫기</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
   const host = location.hostname;
@@ -253,13 +319,6 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = (id) => document.getElementById(id);
   let books = [];
-  let editing = null;
-
-  function setStatus(msg, isError = false) {
-    $('formStatus').textContent = msg;
-    $('formStatus').className = isError ? 'status error' : 'status';
-  }
-
   async function loadBooks() {
     const q = $('q').value.trim();
     try {
@@ -277,8 +336,10 @@
           <td>${(b.keywords || '').split(',').map((k) => k.trim()).filter(Boolean).map((k) => `<span class="kw">${esc(k)}</span>`).join(' ') || '-'}</td>
           <td class="mono">${esc(b.callNumber || '-')}</td>
           <td>${esc(b.location || '-')}</td>
-          <td>${b.copies > 0 ? b.copies + '권' : '<span class="badge danger">없음</span>'}</td>
-          <td><button type="button" class="light small" data-edit="${esc(b.isbn)}">수정</button></td>
+          <td>${copiesCell(b)}</td>
+          <td>${available(b) > 0
+            ? `<button type="button" class="small" data-loan="${esc(b.isbn)}">대출 신청</button>`
+            : '<button type="button" class="small" disabled>대출 불가</button>'}</td>
         </tr>`).join('') : '<tr><td colspan="7">검색 결과가 없습니다.</td></tr>';
 
       $('wishHint').hidden = !(q && books.length === 0);
@@ -288,97 +349,108 @@
     }
   }
 
-  async function loadEvents() {
-    try {
-      const res = await fetch('/api/events');
-      if (!res.ok) throw new Error('이벤트 조회 실패: ' + res.status);
-      const events = await res.json();
-      const label = {
-        PurchaseCompleted: 'PurchaseCompleted (구매 완료 수신)',
-        BookShelved: '<b>BookShelved</b> (입고 완료)',
-        ShelveFailed: '<span class="badge danger">ShelveFailed</span> (입고 실패)'
-      };
-      $('eventBody').innerHTML = events.length ? events.map((e) => `
-        <tr>
-          <td>${e.createdAt ? new Date(e.createdAt).toLocaleString() : '-'}</td>
-          <td>${label[e.eventType] || esc(e.eventType)}</td>
-          <td>${esc(e.title)}</td>
-          <td>${esc(e.reason)}</td>
-        </tr>`).join('') : '<tr><td colspan="4">아직 이벤트가 없습니다.</td></tr>';
-    } catch (err) {
-      $('eventBody').innerHTML = `<tr><td colspan="4">${esc(err.message)}</td></tr>`;
-    }
+  // 대출 가능 권수 = 소장 권수 - 대출 예약 중 권수
+  const available = (b) => Math.max(0, b.copies - (b.reservedCount || 0));
+
+  function copiesCell(b) {
+    if (b.copies <= 0) return '<span class="badge danger">없음</span>';
+    const left = available(b);
+    const main = left > 0 ? `${left}권` : '<span class="badge danger">0권</span>';
+    return b.reservedCount > 0 ? `${main}<br><span class="reserved">(${b.reservedCount}권 대출 예약중)</span>` : main;
   }
 
-  function startEdit(isbn) {
-    const b = books.find((x) => x.isbn === isbn);
-    if (!b) return;
-    editing = isbn;
-    $('fIsbn').value = b.isbn; $('fIsbn').disabled = true;
-    $('fTitle').value = b.title || ''; $('fAuthor').value = b.author || '';
-    $('fPublisher').value = b.publisher || ''; $('fYear').value = b.pubYear || '';
-    $('fCategory').value = b.category || '기술과학'; $('fCall').value = b.callNumber || '';
-    $('fKeywords').value = b.keywords || '';
-    $('fCopies').value = b.copies; $('fLocation').value = b.location || '';
-    $('formTitle').textContent = '새 도서 등록 및 수정 · 수정 중';
-    $('formSub').textContent = `「${b.title}」의 위치·청구기호·권수 등을 수정합니다.`;
-    $('saveBtn').textContent = '수정 저장';
-    setStatus('');
-    $('bookForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
+  // ---------- 대출 신청 ----------
+  const loanDialog = $('loanDialog');
+  let loanIsbn = null;
 
-  function resetForm() {
-    editing = null;
-    $('bookForm').reset();
-    $('fIsbn').disabled = false;
-    $('formTitle').textContent = '새 도서 등록 및 수정';
-    $('formSub').textContent = "새 도서를 등록, 수정합니다. 목록의 '수정'을 누르면 소장 정보를 고칠 수 있습니다.";
-    $('saveBtn').textContent = '등록';
+  function setLoanStatus(msg, isError = false) {
+    $('loanStatus').textContent = msg;
+    $('loanStatus').className = isError ? 'status error' : 'status';
   }
 
   $('bookBody').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-edit]');
-    if (btn) startEdit(btn.dataset.edit);
+    const btn = e.target.closest('button[data-loan]');
+    if (!btn) return;
+    const b = books.find((x) => x.isbn === btn.dataset.loan);
+    if (!b) return;
+    loanIsbn = b.isbn;
+    $('loanBook').textContent = `「${b.title}」 · 대출 가능 ${available(b)}권`;
+    loanDialog.showModal();
+    $('loanName').focus();
   });
-  $('cancelEdit').addEventListener('click', () => { resetForm(); setStatus(''); });
+  $('loanClose').addEventListener('click', () => loanDialog.close());
 
-  $('bookForm').addEventListener('submit', async (evt) => {
+  $('loanForm').addEventListener('submit', async (evt) => {
     evt.preventDefault();
-    const payload = {
-      isbn: $('fIsbn').value.replace(/[-\s]/g, ''),
-      title: $('fTitle').value.trim(),
-      author: $('fAuthor').value.trim(),
-      publisher: $('fPublisher').value.trim(),
-      pubYear: $('fYear').value ? Number($('fYear').value) : null,
-      category: $('fCategory').value,
-      keywords: $('fKeywords').value.split(',').map((k) => k.trim()).filter(Boolean).join(', '),
-      callNumber: $('fCall').value.trim(),
-      location: $('fLocation').value.trim(),
-      copies: Number($('fCopies').value) || 0
-    };
     try {
-      const res = await fetch(editing ? `/api/books/${encodeURIComponent(editing)}` : '/api/books', {
-        method: editing ? 'PUT' : 'POST',
+      const res = await fetch('/api/loans', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ isbn: loanIsbn, borrowerName: $('loanName').value.trim(), contact: $('loanContact').value.trim() })
       });
-      if (res.status === 409) throw new Error('이미 등록된 ISBN입니다.');
-      if (!res.ok) throw new Error('저장 실패: ' + res.status);
-      const b = await res.json();
-      setStatus(`${editing ? '수정' : '등록'} 완료: ${b.title}`);
-      resetForm();
-      await loadBooks();
+      if (res.status === 409) throw new Error('대출 가능한 권수가 없습니다.');
+      if (res.status === 400) throw new Error('이름과 연락처를 입력하세요.');
+      if (!res.ok) throw new Error('대출 신청 실패: ' + res.status);
+      const loan = await res.json();
+      setLoanStatus(`대출 신청 완료: 「${loan.title}」 — 대출 예약되었습니다.`);
+      loanDialog.close();
+      $('loanForm').reset();
     } catch (err) {
-      setStatus(err.message, true);
+      setLoanStatus(err.message, true);
+      loanDialog.close();
     }
+    await loadBooks();
+    await loadLoans();
+  });
+
+  // ---------- 대출 신청 내역 ----------
+  const fmt = (t) => t ? new Date(t).toLocaleString() : '-';
+
+  async function loadLoans() {
+    try {
+      const res = await fetch('/api/loans');
+      if (!res.ok) throw new Error('대출 신청 내역 조회 실패: ' + res.status);
+      const loans = await res.json();
+      $('loanBody').innerHTML = loans.length ? loans.map((l) => `
+        <tr>
+          <td class="nowrap">${fmt(l.createdAt)}</td>
+          <td><b>${esc(l.title)}</b><br><span class="mono">${esc(l.isbn)}</span></td>
+          <td>${esc(l.borrowerName)}<br><span class="muted">${esc(l.contact)}</span></td>
+          <td>${l.status === 'RESERVED' ? '<span class="badge wait">대출 예약중</span>'
+            : `<span class="badge gray">예약 취소</span><br><span class="muted">${fmt(l.cancelledAt)}</span>`}</td>
+          <td>${l.status === 'RESERVED'
+            ? `<button type="button" class="small danger" data-cancel="${esc(l.loanId)}">예약 취소</button>` : '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5">아직 대출 신청 내역이 없습니다.</td></tr>';
+    } catch (err) {
+      $('loanBody').innerHTML = `<tr><td colspan="5">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  $('loanBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-cancel]');
+    if (!btn) return;
+    if (!confirm('이 대출 예약을 취소할까요?')) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/loans/${encodeURIComponent(btn.dataset.cancel)}/cancel`, { method: 'POST' });
+      if (res.status === 409) throw new Error('이미 취소된 대출 신청입니다.');
+      if (!res.ok) throw new Error('예약 취소 실패: ' + res.status);
+      const loan = await res.json();
+      setLoanStatus(`예약 취소: 「${loan.title}」 — 대출 가능 권수가 돌아왔습니다.`);
+    } catch (err) {
+      btn.disabled = false;
+      setLoanStatus(err.message, true);
+    }
+    await loadBooks();
+    await loadLoans();
   });
 
   $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadBooks(); });
   $('category').addEventListener('change', loadBooks);
 
   loadBooks();
-  loadEvents();
-  setInterval(() => { loadBooks(); loadEvents(); }, 5000);
+  loadLoans();
+  setInterval(() => { loadBooks(); loadLoans(); }, 5000);
 </script>
 </body>
 </html>

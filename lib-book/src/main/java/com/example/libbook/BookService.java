@@ -10,8 +10,10 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -21,6 +23,7 @@ public class BookService {
     public static final String NEW_ARRIVAL_LOCATION = "1층 신착도서 코너";
 
     private final BookRepository bookRepository;
+    private final LoanRepository loanRepository;
 
     @PostConstruct
     public void init() {
@@ -64,9 +67,12 @@ public class BookService {
         String cat = category == null ? "" : category.trim();
         List<String> terms = keyword == null || keyword.isBlank() ? List.of()
                 : Arrays.stream(keyword.trim().toLowerCase(Locale.ROOT).split("\\s+")).toList();
+        Map<String, Long> reserved = loanRepository.findAllByStatus(LoanStatus.RESERVED).stream()
+                .collect(Collectors.groupingBy(Loan::getIsbn, Collectors.counting()));
         return bookRepository.findAll().stream()
                 .filter(b -> cat.isEmpty() || cat.equals(b.getCategory()))
                 .filter(b -> terms.stream().allMatch(t -> searchText(b).contains(t)))
+                .peek(b -> b.setReservedCount(reserved.getOrDefault(b.getIsbn(), 0L)))
                 .sorted(Comparator.comparing(Book::getTitle))
                 .toList();
     }
@@ -79,7 +85,15 @@ public class BookService {
 
     @Transactional(readOnly = true)
     public Optional<Book> find(String isbn) {
-        return bookRepository.findById(normalizeIsbn(isbn));
+        Optional<Book> book = bookRepository.findById(normalizeIsbn(isbn));
+        book.ifPresent(b -> b.setReservedCount(reservedCount(b.getIsbn())));
+        return book;
+    }
+
+    /** 대출 예약 중인 권수 */
+    @Transactional(readOnly = true)
+    public long reservedCount(String isbn) {
+        return loanRepository.countByIsbnAndStatus(normalizeIsbn(isbn), LoanStatus.RESERVED);
     }
 
     /** 사서가 직접 소장 정보를 등록/수정 */

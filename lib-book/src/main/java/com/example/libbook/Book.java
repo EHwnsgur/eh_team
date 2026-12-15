@@ -4,7 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,7 +17,6 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Book {
 
     @Id
@@ -63,4 +62,26 @@ public class Book {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** 대출 예약 중인 권수 (DB에 저장하지 않고 조회할 때 계산). 대출 가능 권수 = copies - reservedCount */
+    @Transient
+    private long reservedCount;
+
+    public Book(String isbn, String title, String author, String publisher, Integer pubYear, String category,
+                String keywords, String callNumber, String location, int copies, String source,
+                LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this.isbn = isbn;
+        this.title = title;
+        this.author = author;
+        this.publisher = publisher;
+        this.pubYear = pubYear;
+        this.category = category;
+        this.keywords = keywords;
+        this.callNumber = callNumber;
+        this.location = location;
+        this.copies = copies;
+        this.source = source;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
 }

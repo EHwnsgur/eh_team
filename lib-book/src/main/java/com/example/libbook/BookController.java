@@ -59,6 +59,11 @@ public class BookController {
         if (book.getCopies() < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "copies must be >= 0");
         }
+        if (book.getCopies() < existing.getReservedCount()) {
+            // 대출 예약 중인 권수보다 적게 줄이면 예약을 지킬 수 없다
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "copies must be >= reserved loans (" + existing.getReservedCount() + ")");
+        }
         return bookService.save(book);
     }
 
