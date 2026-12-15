@@ -129,7 +129,7 @@
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const err = (status, message) => json({ status, error: message, message }, status);
   const blank = (v) => v == null || String(v).trim() === '';
-  // 서명·저자·출판사·ISBN·분류·주제 키워드에서 찾고, 띄어 쓴 단어는 모두 들어 있어야 한다
+  // 도서명·저자·출판사·ISBN·분류·주제 키워드에서 찾고, 띄어 쓴 단어는 모두 들어 있어야 한다
   function search(s, q, cat) {
     const terms = (q || '').trim().toLowerCase().split(/\s+/).filter(Boolean); cat = (cat || '').trim();
     return Object.values(s.books).filter((b) => {

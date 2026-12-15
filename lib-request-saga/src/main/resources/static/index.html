@@ -244,7 +244,7 @@
     <form id="checkForm">
       <label for="checkQ">1. 먼저 소장 여부 확인</label>
       <div class="row2" style="grid-template-columns: 1fr auto;">
-        <input id="checkQ" placeholder="서명 또는 ISBN">
+        <input id="checkQ" placeholder="도서명 또는 ISBN">
         <button type="submit" class="light">확인</button>
       </div>
     </form>
@@ -253,7 +253,7 @@
     <form id="requestForm" style="margin-top:14px">
       <label>2. 신청 정보</label>
       <div><label for="isbn">ISBN</label><input id="isbn" placeholder="9791100000017" required></div>
-      <div><label for="title">서명</label><input id="title" required></div>
+      <div><label for="title">도서명</label><input id="title" required></div>
       <div class="row2">
         <div><label for="author">저자</label><input id="author"></div>
         <div><label for="publisher">출판사</label><input id="publisher"></div>
@@ -311,7 +311,7 @@
       <p class="sub">희망도서 서비스가 발행/수신한 Saga 이벤트입니다.</p>
       <div class="scroll" style="max-height:30vh">
         <table class="event-table">
-          <thead><tr><th>시간</th><th>소스</th><th>이벤트</th><th>서명</th><th>비고</th></tr></thead>
+          <thead><tr><th>시간</th><th>소스</th><th>이벤트</th><th>도서명</th><th>비고</th></tr></thead>
           <tbody id="eventBody"><tr><td colspan="5">불러오는 중...</td></tr></tbody>
         </table>
       </div>
@@ -330,7 +330,7 @@
   const fmt = (t) => t ? new Date(t).toLocaleString() : '-';
   const $ = (id) => document.getElementById(id);
 
-  // 자료 검색 화면에서 넘어온 서명 채우기
+  // 자료 검색 화면에서 넘어온 도서명 채우기
   const preTitle = new URLSearchParams(location.search).get('title');
   if (preTitle) { $('title').value = preTitle; $('checkQ').value = preTitle; }
 

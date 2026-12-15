@@ -22,7 +22,7 @@ public class BookController {
     private final BookService bookService;
     private final SagaEventLogRepository sagaEventLogRepository;
 
-    /** 도서 검색: q = 서명/저자/출판사/ISBN, category = 분류 (둘 다 선택) */
+    /** 도서 검색: q = 도서명/저자/출판사/ISBN, category = 분류 (둘 다 선택) */
     @GetMapping("/books")
     public List<Book> search(@RequestParam(defaultValue = "") String q,
                              @RequestParam(defaultValue = "") String category) {

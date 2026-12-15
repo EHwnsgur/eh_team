@@ -59,7 +59,7 @@ public class BookService {
     }
 
     /**
-     * 키워드 검색. 서명·저자·출판사·ISBN·분류·주제 키워드에서 찾는다.
+     * 키워드 검색. 도서명·저자·출판사·ISBN·분류·주제 키워드에서 찾는다.
      * 띄어 쓴 여러 단어는 모두 들어 있는 자료만 (예: "디지털 마케팅").
      */
     @Transactional(readOnly = true)

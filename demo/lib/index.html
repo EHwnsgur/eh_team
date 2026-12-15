@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>도서관 - 자료 검색</title>
-<meta name="claude:search" content="도서 통합정보시스템 데모의 자료 검색 화면. 서명·저자·주제 키워드로 소장 도서를 찾고 온라인으로 대출 신청(예약)하고 취소합니다. 서버 대신 브라우저 안의 가짜 API로 동작합니다.">
+<meta name="claude:search" content="도서 통합정보시스템 데모의 자료 검색 화면. 도서명·저자·주제 키워드로 소장 도서를 찾고 온라인으로 대출 신청(예약)하고 취소합니다. 서버 대신 브라우저 안의 가짜 API로 동작합니다.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -242,7 +242,7 @@
 <div class="container">
   <section class="card full">
     <h1>자료 검색</h1>
-    <p class="sub">서명·저자·출판사·ISBN·주제 키워드로 소장 자료를 찾습니다. (예: 마케팅을 검색하면 마케팅 관련 도서가 모두 나옵니다)</p>
+    <p class="sub">도서명·저자·출판사·ISBN·주제 키워드로 소장 자료를 찾습니다. (예: 마케팅을 검색하면 마케팅 관련 도서가 모두 나옵니다)</p>
     <form id="searchForm">
       <input id="q" placeholder="예: 마케팅, 쿠버네티스, 김도윤, 9788900000011">
       <select id="category">
@@ -265,7 +265,7 @@
       <table class="event-table">
         <thead>
         <tr>
-          <th>서명 / 저자</th>
+          <th>도서명 / 저자</th>
           <th>분류</th>
           <th>주제 키워드</th>
           <th>청구기호</th>
