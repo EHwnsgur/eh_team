@@ -1,7 +1,7 @@
 /* 가짜 API: 서버 없이 브라우저 안에서 쇼핑몰 4개 서비스(주문·상품·결제·재입고 알림)와 Kafka Saga를 흉내 낸다.
    상태는 localStorage에 저장해 세 화면이 공유한다(안 되면 메모리). */
 (function () {
-  const KEY = 'mock-mall-state-v2';
+  const KEY = 'mock-mall-state-v3';
   const PAYMENT_LIMIT = 50000;
   const STEP_MS = 900; // Saga 한 단계(Kafka 이벤트 한 번)에 걸리는 시간
 
@@ -29,6 +29,8 @@
       s.products[id] = { productId: id, name, category: cat, price, description: desc, imageVersion: null };
       for (const [size, color, q] of opts) s.inventory[`${id}-${size}-${color}`] = { optionId: `${id}-${size}-${color}`, productId: id, size, color, quantity: q, updatedAt: now() };
     }
+    // 상품 사진 (demo/mall/img)
+    for (const id of ['HD200', 'SL600', 'TS100', 'KN500']) { s.images[id] = `img/${id}.jpg`; s.products[id].imageVersion = 1; }
     // 관리자 화면의 재입고 알림 현황이 비어 보이지 않도록 예시 신청 몇 건
     const t0 = Date.now() - 3 * 86400000;
     [['TS100-L-BLACK', '김민지', 'minji@example.com', 0], ['TS100-L-BLACK', '이준호', 'junho@example.com', 1], ['HD200-L-GRAY', '박서연', 'seoyeon@example.com', 2],
