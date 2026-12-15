@@ -1,11 +1,15 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>window.MOCK_PORT = 30400;</script>
 <script src="mock.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>의류몰 - 쇼핑 & 주문</title>
-<meta name="claude:search" content="MSA 의류몰 데모의 쇼핑·주문 화면. 사이즈와 색상 옵션을 골라 주문하면 재고 차감, 결제, 보상 트랜잭션으로 이어지는 주문 Saga가 브라우저 안의 가짜 API로 진행됩니다.">
+<meta name="claude:search" content="MSA 의류몰 데모의 쇼핑·주문 화면. 사이즈와 색상 옵션을 골라 주문하고 주문내역에서 취소하면 재고 차감, 결제, 보상 트랜잭션으로 이어지는 주문 Saga가 브라우저 안의 가짜 API로 진행됩니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #f7f4ee;
@@ -40,6 +44,8 @@
     }
 
     nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+    nav a.admin-link { margin-left: auto; }
+    nav a.brand { border: 0; background: none; padding: 0; font-size: 18px; font-weight: 800; color: var(--ink); }
 
     nav a {
       text-decoration: none;
@@ -257,14 +263,79 @@
     .size-chip:hover { background: #f0ece4; transform: none; }
     .size-chip.out { color: #b0aaa0; text-decoration: line-through; }
     .size-chip.active { border-color: var(--accent); background: var(--accent); color: #fff; text-decoration: none; }
+
+    /* ===== 쇼핑몰 시그니처 주황 테마 (관리자 화면과 같은 디자인) ===== */
+    :root {
+      --bg: #fdf3ec; --panel: #fffaf6; --ink: #2e2a27; --accent: #f9773f; --accent-soft: #fde3d5;
+      --accent-dark: #e8622c; --danger: #e0245e; --line: #f1e1d6; --muted: #8a7f78;
+    }
+    html { background: #f6c1ae; }
+    body {
+      max-width: 1180px; margin: 22px auto; min-height: calc(100vh - 44px); padding: 26px 30px 36px;
+      background: var(--bg); border-radius: 28px; box-shadow: 0 20px 50px rgba(150, 70, 40, 0.18);
+      font-family: "Poppins", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; color: var(--ink);
+    }
+    nav {
+      background: linear-gradient(90deg, #fb8a55, #f9773f); border-radius: 18px; padding: 12px 16px;
+      box-shadow: 0 8px 20px rgba(150, 70, 40, 0.15); margin-bottom: 20px;
+    }
+    nav a.brand, nav .brand { color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; }
+    nav a { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); font-weight: 500; padding: 7px 14px; }
+    nav a:hover { background: rgba(255, 255, 255, 0.15); }
+    nav a.active { background: #fff; color: #f9773f; border-color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgba(150, 70, 40, 0.15); }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: none; }
+    h1 { color: #f9773f; font-size: 26px; font-weight: 700; letter-spacing: 0; }
+    h2 { color: #f9773f; font-size: 17px; font-weight: 600; }
+    h3 { color: #f9773f; }
+    .sub, .hint, .muted { color: var(--muted); }
+    .sub { font-size: 12.5px; }
+    label { font-weight: 600; }
+    input, select, textarea { border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #fde3d5; border-color: #f9773f; }
+    input[type=radio], input[type=checkbox] { accent-color: #f9773f; }
+    button { background: #f9773f; color: #fff; font-family: inherit; font-weight: 600; border-radius: 10px; }
+    button:hover { background: #e8622c; transform: none; }
+    button:disabled { background: #d9d3cf; color: #fff; }
+    button.light { background: #fde3d5; color: #e8622c; }
+    button.light:hover { background: #fde3d5; filter: brightness(0.96); }
+    button.danger, button.cancel-btn { background: #fdecef; color: #e0245e; border: 0; }
+    button.danger:hover, button.cancel-btn:hover { background: #fbd9e1; }
+    .status { color: #1f9d55; font-weight: 500; }
+    .status.error { color: #e0245e; }
+    .event-table { font-size: 13px; }
+    .event-table th { background: var(--panel); color: #f9773f; font-weight: 600; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+    .event-table td { border-bottom: 1px solid var(--line); }
+    .badge { background: #e6f5ec; color: #1f9d55; font-weight: 600; }
+    .badge.danger { background: #fdecef; color: #e0245e; }
+    .badge.wait { background: #fff1d6; color: #a66300; }
+    .badge.gray { background: #f0ebe7; color: #6c625b; }
+    .badge.new, .badge.ready { background: #fde3d5; color: #e8622c; }
+    .summary { background: #fde3d5; border: 0; border-radius: 12px; }
+    .summary.soldout, .check-result.held { background: #fdecef; color: #e0245e; }
+    .check-result { background: #fde3d5; }
+    .alert-link { color: #e8622c; }
+    .product { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .product.selected { border-color: #f9773f; box-shadow: 0 0 0 2px #fde3d5; }
+    .product-price { color: #e8622c; }
+    .size-chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; font-family: inherit; }
+    .size-chip:hover { border-color: #f9773f; background: #fff; }
+    .size-chip.out { background: #fdecef; color: #e0245e; border-color: #f7c6d3; }
+    .size-chip.active { background: #f9773f; border-color: #f9773f; color: #fff; }
+    .chip.active { background: #f9773f; border-color: #f9773f; }
+    .step.done { color: #f9773f; }
+    .kw { background: #fde3d5; color: #e8622c; }
+    .reserved { color: #a66300; }
+    dialog { border-radius: 18px; font-family: inherit; }
+    dialog h3 { color: #f9773f; }
+    @media (max-width: 800px) { body { margin: 0; border-radius: 0; padding: 16px; } }
   </style>
 </head>
 <body>
 <nav>
-  <span class="brand">👕 MSA 의류몰</span>
+  <a class="brand" data-port="30400" href="#" title="쇼핑 &amp; 주문으로">👕 MSA 의류몰</a>
   <a class="active" data-port="30400" href="#">쇼핑 & 주문</a>
-  <a data-port="30402" href="#">상품·재고 관리</a>
   <a data-port="30404" href="#">재입고 알림</a>
+  <a class="admin-link" data-port="30402" href="#">관리자</a>
 </nav>
 
 <div class="container">
@@ -306,7 +377,7 @@
 
   <div class="stack">
     <section class="card">
-      <h2>주문 내역</h2>
+      <h2>내 주문 내역</h2>
       <p class="sub">주문 상태가 Saga 진행에 따라 바뀝니다. (3초 자동 갱신)</p>
       <div class="scroll">
         <table class="event-table">
@@ -328,33 +399,13 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>이벤트 로그</h2>
-      <p class="sub">주문 서비스가 발행/수신한 Saga 이벤트입니다.</p>
-      <div class="scroll">
-        <table class="event-table">
-          <thead>
-          <tr>
-            <th>시간</th>
-            <th>소스</th>
-            <th>이벤트</th>
-            <th>주문ID</th>
-            <th>비고</th>
-          </tr>
-          </thead>
-          <tbody id="eventBody">
-          <tr><td colspan="5">이벤트를 불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </div>
 </div>
 
 <script>
   const host = location.hostname;
   document.querySelectorAll('nav a[data-port]').forEach((a) => {
-    a.href = window.MOCK_PAGES[a.dataset.port];
+    a.href = `/__svc/${a.dataset.port}/`;
   });
 
   const productSel = document.getElementById('product');
@@ -365,7 +416,6 @@
   const alertLink = document.getElementById('alertLink');
   const statusBox = document.getElementById('status');
   const orderBody = document.getElementById('orderBody');
-  const eventBody = document.getElementById('eventBody');
   const productList = document.getElementById('productList');
 
   let products = [];
@@ -507,7 +557,7 @@
       재고: ${soldOut ? '<b>품절</b>' : o.quantity + '개'} · 결제 예정 금액: <b>${won(p.price * qty)}</b>`;
     orderBtn.disabled = soldOut;
     alertLink.className = soldOut ? 'alert-link visible' : 'alert-link';
-    alertLink.href = `alert.html?optionId=${encodeURIComponent(o.optionId)}`;
+    alertLink.href = `/__svc/30404/?optionId=${encodeURIComponent(o.optionId)}`;
   }
 
   const statusBadge = {
@@ -542,41 +592,6 @@
     }
   }
 
-  function formatEventType(eventType) {
-    const normalized = (eventType || '').trim().toLowerCase();
-    if (normalized === 'ordercreated') return 'OrderCreated (주문 생성)';
-    if (normalized === 'ordercompleted') return 'OrderCompleted (주문 완료)';
-    if (normalized === 'paymentcompleted') return 'PaymentCompleted (결제 완료)';
-    if (normalized === 'paymentfailed') return 'PaymentFailed (결제 실패)';
-    if (normalized === 'stockreserved') return 'StockReserved (재고 차감)';
-    if (normalized === 'stockfailed') return 'StockFailed (재고 부족)';
-    if (normalized === 'stockreleased') return 'StockReleased (재고 복구)';
-    if (normalized === 'ordercancelled') return 'OrderCancelled (주문 취소)';
-    return eventType || '-';
-  }
-
-  async function loadEvents() {
-    try {
-      const res = await fetch('/orders/events');
-      if (!res.ok) throw new Error('이벤트 조회 실패: ' + res.status);
-      const events = await res.json();
-      if (!events.length) {
-        eventBody.innerHTML = '<tr><td colspan="5">아직 이벤트가 없습니다.</td></tr>';
-        return;
-      }
-      eventBody.innerHTML = events.map((e) => `
-        <tr>
-          <td>${e.createdAt ? new Date(e.createdAt).toLocaleString() : '-'}</td>
-          <td><span class="badge">${esc(e.source || '-')}</span></td>
-          <td>${formatEventType(e.eventType)}</td>
-          <td class="mono">${esc((e.orderId || '-').slice(0, 8))}</td>
-          <td>${esc(e.reason)}</td>
-        </tr>`).join('');
-    } catch (err) {
-      eventBody.innerHTML = `<tr><td colspan="5">${esc(err.message)}</td></tr>`;
-    }
-  }
-
   productSel.addEventListener('change', renderOptions);
   optionSel.addEventListener('change', renderSummary);
   qtyInput.addEventListener('input', renderSummary);
@@ -597,7 +612,6 @@
       setStatus(`주문 접수: ${order.orderId.slice(0, 8)} (${won(order.amount)}) — 처리 결과는 주문 내역에서 확인하세요.`);
       qtyInput.value = 1;
       await loadOrders();
-      await loadEvents();
       setTimeout(loadProducts, 1500);
     } catch (err) {
       setStatus(err.message, true);
@@ -617,7 +631,6 @@
       const order = await res.json();
       setStatus(`주문 취소: ${order.orderId.slice(0, 8)} (${won(order.amount)}) — 재고 차감분은 자동으로 복구됩니다.`);
       await loadOrders();
-      await loadEvents();
     } catch (err) {
       btn.disabled = false;
       setStatus(err.message, true);
@@ -625,8 +638,7 @@
   });
 
   loadOrders();
-  loadEvents();
-  setInterval(() => { loadOrders(); loadEvents(); }, 3000);
+  setInterval(loadOrders, 3000);
   setInterval(loadProducts, 10000);
 </script>
 </body>

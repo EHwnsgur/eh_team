@@ -1,7 +1,7 @@
 /* 가짜 API: 서버 없이 브라우저 안에서 도서관 3개 서비스(희망도서·도서·구매)와 Kafka Saga를 흉내 낸다.
    상태는 localStorage에 저장해 세 화면이 공유한다(안 되면 메모리). */
 (function () {
-  const KEY = 'mock-lib-state-v2'; // v2: 주제 키워드와 새 도서 추가
+  const KEY = 'mock-lib-state-v3'; // v3: 온라인 대출 신청(예약)
   const PER_BOOK_LIMIT = 50000, TOTAL_BUDGET = 200000;
   const STEP_MS = 900; // Saga 한 단계(Kafka 이벤트 한 번)에 걸리는 시간
   const NEW_ARRIVAL = '1층 신착도서 코너';
@@ -30,7 +30,7 @@
   const normIsbn = (s) => (s == null ? '' : String(s).replace(/[-\s]/g, '').trim());
 
   function fresh() {
-    const s = { books: {}, requests: [], notis: [], purchases: [], ev: { request: [], book: [], purchase: [] }, queue: [], seq: 1 };
+    const s = { books: {}, loans: [], requests: [], notis: [], purchases: [], ev: { request: [], book: [], purchase: [] }, queue: [], seq: 1 };
     for (const [isbn, title, author, publisher, pubYear, category, callNumber, location, copies, keywords] of SEED) {
       s.books[isbn] = { isbn, title, author, publisher, pubYear, category, keywords, callNumber, location, copies, source: '기본 소장', createdAt: now(), updatedAt: now() };
     }
@@ -41,7 +41,7 @@
   try { store = window.localStorage; store.setItem('__t', '1'); store.removeItem('__t'); } catch (e) { store = null; }
   let mem = null;
   function load() {
-    if (store) { try { const raw = store.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {} }
+    if (store) { try { const raw = store.getItem(KEY); if (raw) { const v = JSON.parse(raw); v.loans = v.loans || []; return v; } } catch (e) {} }
     return mem || (mem = fresh());
   }
   function save(s) { mem = s; if (store) { try { store.setItem(KEY, JSON.stringify(s)); } catch (e) {} } }
@@ -135,10 +135,12 @@
     return Object.values(s.books).filter((b) => {
       const text = [b.title, b.author, b.publisher, b.isbn, b.category, b.keywords].filter(Boolean).join(' ').toLowerCase();
       return (!cat || b.category === cat) && terms.every((t) => text.includes(t));
-    }).sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+    }).sort((a, b) => a.title.localeCompare(b.title, 'ko')).map((b) => withReserved(s, b));
   }
+  const reservedOf = (s, isbn) => s.loans.filter((l) => l.isbn === isbn && l.status === 'RESERVED').length;
+  const withReserved = (s, b) => ({ ...b, reservedCount: reservedOf(s, b.isbn) });
 
-  function route(method, path, query, body, s) {
+  function route(method, path, query, body, s, port) {
     let m;
     const b = () => JSON.parse(body || '{}');
     // 희망도서 서비스 (30500)
@@ -177,36 +179,55 @@
       if (!isbn || blank(x.title)) return err(400, 'isbn, title are required');
       if (s.books[isbn]) return err(409, 'already registered: ' + isbn);
       s.books[isbn] = { ...x, isbn, copies: Math.max(Number(x.copies) || 1, 1), source: '기본 소장', createdAt: now(), updatedAt: now() };
-      return json(s.books[isbn]);
+      return json(withReserved(s, s.books[isbn]));
     }
     if ((m = path.match(/^\/api\/books\/([^/]+)$/))) {
       const isbn = normIsbn(decodeURIComponent(m[1])), old = s.books[isbn];
       if (!old) return err(404, 'book not found: ' + isbn);
       if (method === 'PUT') {
         const x = b(); if (Number(x.copies) < 0) return err(400, 'copies must be >= 0');
+        const rc = reservedOf(s, isbn); if (Number(x.copies) < rc) return err(400, `copies must be >= reserved loans (${rc})`);
         s.books[isbn] = { ...x, isbn, copies: Number(x.copies) || 0, source: old.source, createdAt: old.createdAt, updatedAt: now() };
-        return json(s.books[isbn]);
+        return json(withReserved(s, s.books[isbn]));
       }
-      return json(old);
+      return json(withReserved(s, old));
+    }
+    if (path === '/api/loans' && method === 'GET') return json([...s.loans].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    if (path === '/api/loans' && method === 'POST') {
+      const x = b();
+      if (blank(x.borrowerName) || blank(x.contact)) return err(400, '이름과 연락처를 입력하세요.');
+      const isbn = normIsbn(x.isbn), book = s.books[isbn];
+      if (!book) return err(404, '소장하지 않은 도서입니다: ' + isbn);
+      if (book.copies - reservedOf(s, isbn) <= 0) return err(409, '대출 가능한 권수가 없습니다.');
+      const loan = { loanId: uuid(), isbn, title: book.title, borrowerName: x.borrowerName.trim(), contact: x.contact.trim(), status: 'RESERVED', createdAt: now(), cancelledAt: null };
+      s.loans.unshift(loan); return json(loan);
+    }
+    if ((m = path.match(/^\/api\/loans\/([^/]+)\/cancel$/)) && method === 'POST') {
+      const loan = s.loans.find((l) => l.loanId === decodeURIComponent(m[1]));
+      if (!loan) return err(404, '대출 신청을 찾을 수 없습니다: ' + m[1]);
+      if (loan.status !== 'RESERVED') return err(409, '이미 취소된 대출 신청입니다.');
+      loan.status = 'CANCELLED'; loan.cancelledAt = now(); return json(loan);
     }
     // 구매 서비스 (30503)
     if (path === '/api/purchases') return json(s.purchases);
     if (path === '/api/budget') { const used = sumPurchased(s); return json({ total: TOTAL_BUDGET, used, remaining: TOTAL_BUDGET - used, perBookLimit: PER_BOOK_LIMIT }); }
-    // 도서 서비스와 구매 서비스는 같은 /api/events 주소를 쓴다: 화면에 따라 나눔
-    if (path === '/api/events') return json((window.MOCK_SERVICE === 'purchase' ? s.ev.purchase : s.ev.book).slice(0, 200));
+    // 도서 서비스와 구매 서비스는 같은 /api/events 주소를 쓴다: 포트로 나눔
+    if (path === '/api/events') return json((port === 30503 ? s.ev.purchase : s.ev.book).slice(0, 200));
     return null;
   }
 
   const realFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
-    const hit = url.origin === location.origin && url.pathname.match(/\/(requests|api)(\/.*)?$/);
-    if (!hit) return realFetch(input, init);
-    const path = hit[0].replace(/\/$/, '');
+    let port = null, path = null, m;
+    if ((m = url.pathname.match(/\/__svc\/(\d+)(\/.*)$/))) { port = Number(m[1]); path = m[2]; }
+    else if ((m = url.pathname.match(/\/(requests|api)(\/.*)?$/)) && url.origin === location.origin) { path = m[0]; port = window.MOCK_PORT; }
+    if (!path) return realFetch(input, init);
+    path = path.replace(/\/$/, '');
     const method = ((init && init.method) || 'GET').toUpperCase();
     await new Promise((r) => setTimeout(r, 120)); // 네트워크 지연 흉내
     const s = load(); tick(s);
-    const res = route(method, path, url.searchParams, init && init.body, s);
+    const res = route(method, path, url.searchParams, init && init.body, s, port);
     tick(s); save(s);
     return res || err(404, 'not found: ' + path);
   };
@@ -219,6 +240,20 @@
   };
   window.MOCK_RESET = () => { mem = null; if (store) { try { store.removeItem(KEY); } catch (e) {} } location.reload(); };
   window.MOCK_PAGES = { 30500: 'request.html', 30501: 'index.html', 30503: 'purchase.html' };
+
+  // 서비스 포트 링크(/__svc/포트/...)를 같은 폴더의 데모 화면으로 연결
+  const pageUrl = (href) => {
+    const u = new URL(href, location.href); const m = u.pathname.match(/\/__svc\/(\d+)\/?$/);
+    return m && window.MOCK_PAGES[m[1]] ? window.MOCK_PAGES[m[1]] + u.search + u.hash : null;
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const to = pageUrl(a.getAttribute('href')); if (to) { e.preventDefault(); location.href = to; }
+  }, true);
+
+  // 미리보기 창처럼 확인 대화상자가 막힌 곳에서는 '확인'으로 진행
+  const nativeConfirm = window.confirm && window.confirm.bind(window);
+  window.confirm = (msg) => { try { const t = Date.now(); const r = nativeConfirm(msg); return r || Date.now() - t < 50; } catch (e) { return true; } };
 
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');

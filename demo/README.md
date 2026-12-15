@@ -6,8 +6,8 @@
 
 | 폴더 | 시스템 | 화면 |
 |---|---|---|
-| `mall/` | 의류 쇼핑몰 | `index.html` 쇼핑 & 주문 · `product.html` 상품·재고 관리 · `alert.html` 재입고 알림 |
-| `lib/` | 도서 통합정보시스템 | `index.html` 자료 검색 · `request.html` 희망도서 · `purchase.html` 구매·예산 |
+| `mall/` | 의류 쇼핑몰 | `index.html` 쇼핑 & 주문 · `product.html` 관리자 (대시보드·상품·재고·주문·재입고 알림 현황과 발송 설정) · `alert.html` 재입고 알림 신청 |
+| `lib/` | 도서 통합정보시스템 | `index.html` 자료 검색·온라인 대출 신청 · `request.html` 희망도서 · `purchase.html` 관리자 (예산·구매·소장 자료) |
 
 ## 보는 법
 

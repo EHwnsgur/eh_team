@@ -1,11 +1,15 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>window.MOCK_PORT = 30404;</script>
 <script src="mock.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>의류몰 - 재입고 알림</title>
-<meta name="claude:search" content="MSA 의류몰 데모의 재입고 알림 화면. 품절 옵션에 알림을 신청하고 입고되면 자동 발송되는 흐름을 가짜 API로 보여 줍니다.">
+<meta name="claude:search" content="MSA 의류몰 데모의 재입고 알림 신청 화면. 품절 옵션에 알림을 신청하면 입고 후 설정에 따라 이메일 알림이 발송되는 흐름을 가짜 API로 보여 줍니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #f7f4ee;
@@ -40,6 +44,8 @@
     }
 
     nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+    nav a.admin-link { margin-left: auto; }
+    nav a.brand { border: 0; background: none; padding: 0; font-size: 18px; font-weight: 800; color: var(--ink); }
 
     nav a {
       text-decoration: none;
@@ -64,7 +70,7 @@
 
     @media (min-width: 920px) {
       .container {
-        grid-template-columns: 360px 1fr;
+        grid-template-columns: 1fr;
       }
     }
 
@@ -231,14 +237,133 @@
 
     .size-chip:hover { background: #fbd3c0; transform: none; }
     .size-chip.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+    /* ---------- 상품별 재입고 알림 현황 ---------- */
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+      border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600;
+    }
+    .chip:hover { background: #f0ece4; transform: none; }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .toolbar .search { margin-left: auto; width: 220px; padding: 8px 12px; }
+    .table-x { overflow-x: auto; }
+    .status-table td { vertical-align: middle; }
+    .status-table th, .status-table td { padding: 8px 5px; }
+    .status-table th.num, .status-table td.num { text-align: right; }
+    .status-table th.center, .status-table td.center { text-align: center; }
+    .status-table td.nowrap, .status-table th { white-space: nowrap; }
+    .status-table tbody tr { cursor: pointer; }
+    .status-table tbody tr:hover { background: #fbf6ec; }
+    .status-table tbody tr.sel { background: #eef7f6; }
+    .prod { display: flex; gap: 8px; align-items: center; min-width: 132px; font-weight: 700; }
+    .prod .photo { width: 38px; height: 38px; }
+    .date-input { width: 116px; padding: 4px 4px; font-size: 12px; border-radius: 8px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+    .badge.ready { background: #dbe7f7; color: #1f4f8f; }
+    .empty-row td { text-align: center; color: #6c757d; padding: 22px; }
+    .error { color: var(--danger); font-size: 13px; font-weight: 600; }
+
+    /* ---------- 알림 발송 설정 ---------- */
+    .settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 920px) { .settings-grid { grid-template-columns: 1fr 1fr; } }
+    .setting { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .setting:last-child { border-bottom: 0; }
+    .setting .name { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
+    .setting label.opt { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; font-weight: 500; cursor: pointer; }
+    input[type=radio], input[type=checkbox] { width: auto; padding: 0; accent-color: var(--accent); }
+    .info {
+      display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+      border: 1.5px solid #adb5bd; color: #6c757d; font-size: 10px; font-weight: 800; cursor: help;
+    }
+    .saved { font-size: 12px; color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .preview {
+      background: #eef7f6; border: 1px solid #cfe6e3; border-radius: 12px; padding: 14px 16px;
+      font-size: 14px; line-height: 1.7;
+    }
+    .preview .subj { font-size: 12px; color: #6c757d; margin-bottom: 6px; }
+    .preview .headline { font-weight: 800; font-size: 16px; }
+
+    /* ===== 쇼핑몰 시그니처 주황 테마 (관리자 화면과 같은 디자인) ===== */
+    :root {
+      --bg: #fdf3ec; --panel: #fffaf6; --ink: #2e2a27; --accent: #f9773f; --accent-soft: #fde3d5;
+      --accent-dark: #e8622c; --danger: #e0245e; --line: #f1e1d6; --muted: #8a7f78;
+    }
+    html { background: #f6c1ae; }
+    body {
+      max-width: 1180px; margin: 22px auto; min-height: calc(100vh - 44px); padding: 26px 30px 36px;
+      background: var(--bg); border-radius: 28px; box-shadow: 0 20px 50px rgba(150, 70, 40, 0.18);
+      font-family: "Poppins", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; color: var(--ink);
+    }
+    nav {
+      background: linear-gradient(90deg, #fb8a55, #f9773f); border-radius: 18px; padding: 12px 16px;
+      box-shadow: 0 8px 20px rgba(150, 70, 40, 0.15); margin-bottom: 20px;
+    }
+    nav a.brand, nav .brand { color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; }
+    nav a { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); font-weight: 500; padding: 7px 14px; }
+    nav a:hover { background: rgba(255, 255, 255, 0.15); }
+    nav a.active { background: #fff; color: #f9773f; border-color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgba(150, 70, 40, 0.15); }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: none; }
+    h1 { color: #f9773f; font-size: 26px; font-weight: 700; letter-spacing: 0; }
+    h2 { color: #f9773f; font-size: 17px; font-weight: 600; }
+    h3 { color: #f9773f; }
+    .sub, .hint, .muted { color: var(--muted); }
+    .sub { font-size: 12.5px; }
+    label { font-weight: 600; }
+    input, select, textarea { border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #fde3d5; border-color: #f9773f; }
+    input[type=radio], input[type=checkbox] { accent-color: #f9773f; }
+    button { background: #f9773f; color: #fff; font-family: inherit; font-weight: 600; border-radius: 10px; }
+    button:hover { background: #e8622c; transform: none; }
+    button:disabled { background: #d9d3cf; color: #fff; }
+    button.light { background: #fde3d5; color: #e8622c; }
+    button.light:hover { background: #fde3d5; filter: brightness(0.96); }
+    button.danger, button.cancel-btn { background: #fdecef; color: #e0245e; border: 0; }
+    button.danger:hover, button.cancel-btn:hover { background: #fbd9e1; }
+    .status { color: #1f9d55; font-weight: 500; }
+    .status.error { color: #e0245e; }
+    .event-table { font-size: 13px; }
+    .event-table th { background: var(--panel); color: #f9773f; font-weight: 600; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+    .event-table td { border-bottom: 1px solid var(--line); }
+    .badge { background: #e6f5ec; color: #1f9d55; font-weight: 600; }
+    .badge.danger { background: #fdecef; color: #e0245e; }
+    .badge.wait { background: #fff1d6; color: #a66300; }
+    .badge.gray { background: #f0ebe7; color: #6c625b; }
+    .badge.new, .badge.ready { background: #fde3d5; color: #e8622c; }
+    .summary { background: #fde3d5; border: 0; border-radius: 12px; }
+    .summary.soldout, .check-result.held { background: #fdecef; color: #e0245e; }
+    .check-result { background: #fde3d5; }
+    .alert-link { color: #e8622c; }
+    .product { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .product.selected { border-color: #f9773f; box-shadow: 0 0 0 2px #fde3d5; }
+    .product-price { color: #e8622c; }
+    .size-chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; font-family: inherit; }
+    .size-chip:hover { border-color: #f9773f; background: #fff; }
+    .size-chip.out { background: #fdecef; color: #e0245e; border-color: #f7c6d3; }
+    .size-chip.active { background: #f9773f; border-color: #f9773f; color: #fff; }
+    .chip.active { background: #f9773f; border-color: #f9773f; }
+    .step.done { color: #f9773f; }
+    .kw { background: #fde3d5; color: #e8622c; }
+    .reserved { color: #a66300; }
+    dialog { border-radius: 18px; font-family: inherit; }
+    dialog h3 { color: #f9773f; }
+    @media (max-width: 800px) { body { margin: 0; border-radius: 0; padding: 16px; } }
+    /* 쇼핑 & 주문과 같은 폭: 왼쪽 신청 폼, 오른쪽 현재 품절 옵션 */
+    @media (min-width: 920px) {
+      .container > .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-content: start; }
+      .container > .card > * { grid-column: 1; }
+      .container > .card > .soldout-list {
+        grid-column: 2; grid-row: 1 / span 20; margin-top: 0; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line);
+      }
+    }
   </style>
 </head>
 <body>
 <nav>
-  <span class="brand">👕 MSA 의류몰</span>
+  <a class="brand" data-port="30400" href="#" title="쇼핑 &amp; 주문으로">👕 MSA 의류몰</a>
   <a data-port="30400" href="#">쇼핑 & 주문</a>
-  <a data-port="30402" href="#">상품·재고 관리</a>
   <a class="active" data-port="30404" href="#">재입고 알림</a>
+  <a class="admin-link" data-port="30402" href="#">관리자</a>
 </nav>
 
 <div class="container">
@@ -264,7 +389,7 @@
 
     <div id="status" class="status"></div>
     <div class="hint">
-      흐름: 알림 신청(WAITING) → 상품·재고 관리에서 입고 → <b>StockRestocked</b> 이벤트 → 알림 서비스가 수신해 자동 발송(SENT)
+      흐름: 알림 신청 → 관리자 화면에서 입고 → <b>StockRestocked</b> 이벤트 → 알림 서비스가 수신해 이메일 발송 (자동 발송일 때. 수동 발송은 관리자 화면의 재입고 알림 메뉴에서)
     </div>
 
     <div class="soldout-list">
@@ -273,54 +398,12 @@
       <div id="soldOutList">불러오는 중...</div>
     </div>
   </section>
-
-  <div class="stack">
-    <section class="card">
-      <h2>알림 신청 현황</h2>
-      <p class="sub">3초마다 자동 갱신됩니다.</p>
-      <div class="scroll">
-        <table class="event-table">
-          <thead>
-          <tr>
-            <th>신청시각</th>
-            <th>상품 / 옵션</th>
-            <th>신청자</th>
-            <th>상태</th>
-            <th>발송시각</th>
-          </tr>
-          </thead>
-          <tbody id="subBody">
-          <tr><td colspan="5">불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>발송된 알림</h2>
-      <p class="sub">실제 메일/문자 대신 발송 내역을 저장하고 서비스 로그에 남깁니다.</p>
-      <div class="scroll">
-        <table class="event-table">
-          <thead>
-          <tr>
-            <th>발송시각</th>
-            <th>받는 사람</th>
-            <th>메시지</th>
-          </tr>
-          </thead>
-          <tbody id="notiBody">
-          <tr><td colspan="3">불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
 </div>
 
 <script>
   const host = location.hostname;
   document.querySelectorAll('nav a[data-port]').forEach((a) => {
-    a.href = window.MOCK_PAGES[a.dataset.port];
+    a.href = `/__svc/${a.dataset.port}/`;
   });
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -329,8 +412,6 @@
   const optionSel = document.getElementById('option');
   const submitBtn = document.getElementById('submitBtn');
   const statusBox = document.getElementById('status');
-  const subBody = document.getElementById('subBody');
-  const notiBody = document.getElementById('notiBody');
   const wantedOption = new URLSearchParams(location.search).get('optionId');
 
   function setStatus(msg, isError = false) {
@@ -435,40 +516,6 @@
     soldOutList.querySelectorAll('.size-chip').forEach((c) => c.classList.toggle('active', c.dataset.option === optionSel.value));
   });
 
-  async function loadSubscriptions() {
-    try {
-      const res = await fetch('/api/alerts');
-      if (!res.ok) throw new Error('신청 조회 실패: ' + res.status);
-      const subs = await res.json();
-      subBody.innerHTML = subs.length ? subs.map((s) => `
-        <tr>
-          <td>${fmt(s.createdAt)}</td>
-          <td>${esc(s.productName)}<br><span class="mono">${esc(s.size)} / ${esc(s.color)}</span></td>
-          <td>${esc(s.customerName)}<br><span class="mono">${esc(s.contact)}</span></td>
-          <td>${s.status === 'SENT' ? '<span class="badge">발송 완료</span>' : '<span class="badge wait">입고 대기</span>'}</td>
-          <td>${fmt(s.notifiedAt)}</td>
-        </tr>`).join('') : '<tr><td colspan="5">아직 신청이 없습니다.</td></tr>';
-    } catch (err) {
-      subBody.innerHTML = `<tr><td colspan="5">${esc(err.message)}</td></tr>`;
-    }
-  }
-
-  async function loadNotifications() {
-    try {
-      const res = await fetch('/api/notifications');
-      if (!res.ok) throw new Error('알림 조회 실패: ' + res.status);
-      const list = await res.json();
-      notiBody.innerHTML = list.length ? list.map((n) => `
-        <tr>
-          <td>${fmt(n.sentAt)}</td>
-          <td>${esc(n.customerName)}<br><span class="mono">${esc(n.contact)}</span></td>
-          <td>🔔 ${esc(n.message)}</td>
-        </tr>`).join('') : '<tr><td colspan="3">아직 발송된 알림이 없습니다.</td></tr>';
-    } catch (err) {
-      notiBody.innerHTML = `<tr><td colspan="3">${esc(err.message)}</td></tr>`;
-    }
-  }
-
   document.getElementById('alertForm').addEventListener('submit', async (evt) => {
     evt.preventDefault();
     const payload = {
@@ -490,16 +537,13 @@
       }
       const s = await res.json();
       setStatus(`신청 완료: ${s.productName} (${s.size} / ${s.color}) — 입고되면 알려드릴게요.`);
-      await loadSubscriptions();
+      await loadSoldOutOptions();
     } catch (err) {
       setStatus(err.message, true);
     }
   });
 
   loadSoldOutOptions();
-  loadSubscriptions();
-  loadNotifications();
-  setInterval(() => { loadSubscriptions(); loadNotifications(); }, 3000);
   setInterval(loadSoldOutOptions, 10000);
 </script>
 </body>

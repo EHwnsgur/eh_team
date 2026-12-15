@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.MOCK_SERVICE = 'request';</script>
+<script>window.MOCK_PORT = 30500;</script>
 <script src="mock.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>도서관 - 희망도서</title>
 <meta name="claude:search" content="도서관 희망도서 신청 화면. 이용자가 책을 신청하고 사서가 승인하면 구매, 입고, 신청자 알림으로 이어지는 Saga를 가짜 API로 보여 줍니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #f4f6f1;
@@ -41,6 +44,8 @@
     }
 
     nav .brand { font-weight: 800; font-size: 18px; margin-right: 12px; }
+    nav a.brand { border: 0; background: none; padding: 0; font-size: 18px; font-weight: 800; color: var(--ink); }
+    nav a.admin-link { margin-left: auto; }
 
     nav a {
       text-decoration: none;
@@ -159,14 +164,79 @@
     .check-result { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #eef1ea; display: none; }
     .check-result.visible { display: block; }
     .check-result.held { background: #fde8db; color: var(--danger); }
+
+    /* ===== 도서관 시그니처 하늘 테마 (관리자 화면과 같은 디자인) ===== */
+    :root {
+      --bg: #f1f8fd; --panel: #fafdff; --ink: #22303b; --accent: #2b8fd6; --accent-soft: #dcf0fc;
+      --accent-dark: #1d74b5; --danger: #e0245e; --line: #dceaf4; --muted: #74838f;
+    }
+    html { background: #bfe2f6; }
+    body {
+      max-width: 1180px; margin: 22px auto; min-height: calc(100vh - 44px); padding: 26px 30px 36px;
+      background: var(--bg); border-radius: 28px; box-shadow: 0 20px 50px rgba(30, 100, 150, 0.18);
+      font-family: "Poppins", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; color: var(--ink);
+    }
+    nav {
+      background: linear-gradient(90deg, #5bb6ee, #2b8fd6); border-radius: 18px; padding: 12px 16px;
+      box-shadow: 0 8px 20px rgba(30, 100, 150, 0.15); margin-bottom: 20px;
+    }
+    nav a.brand, nav .brand { color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; }
+    nav a { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); font-weight: 500; padding: 7px 14px; }
+    nav a:hover { background: rgba(255, 255, 255, 0.15); }
+    nav a.active { background: #fff; color: #2b8fd6; border-color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgba(30, 100, 150, 0.15); }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: none; }
+    h1 { color: #2b8fd6; font-size: 26px; font-weight: 700; letter-spacing: 0; }
+    h2 { color: #2b8fd6; font-size: 17px; font-weight: 600; }
+    h3 { color: #2b8fd6; }
+    .sub, .hint, .muted { color: var(--muted); }
+    .sub { font-size: 12.5px; }
+    label { font-weight: 600; }
+    input, select, textarea { border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #dcf0fc; border-color: #2b8fd6; }
+    input[type=radio], input[type=checkbox] { accent-color: #2b8fd6; }
+    button { background: #2b8fd6; color: #fff; font-family: inherit; font-weight: 600; border-radius: 10px; }
+    button:hover { background: #1d74b5; transform: none; }
+    button:disabled { background: #d9d3cf; color: #fff; }
+    button.light { background: #dcf0fc; color: #1d74b5; }
+    button.light:hover { background: #dcf0fc; filter: brightness(0.96); }
+    button.danger, button.cancel-btn { background: #fdecef; color: #e0245e; border: 0; }
+    button.danger:hover, button.cancel-btn:hover { background: #fbd9e1; }
+    .status { color: #1f9d55; font-weight: 500; }
+    .status.error { color: #e0245e; }
+    .event-table { font-size: 13px; }
+    .event-table th { background: var(--panel); color: #2b8fd6; font-weight: 600; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+    .event-table td { border-bottom: 1px solid var(--line); }
+    .badge { background: #e6f5ec; color: #1f9d55; font-weight: 600; }
+    .badge.danger { background: #fdecef; color: #e0245e; }
+    .badge.wait { background: #fff1d6; color: #a66300; }
+    .badge.gray { background: #f0ebe7; color: #6c625b; }
+    .badge.new, .badge.ready { background: #dcf0fc; color: #1d74b5; }
+    .summary { background: #dcf0fc; border: 0; border-radius: 12px; }
+    .summary.soldout, .check-result.held { background: #fdecef; color: #e0245e; }
+    .check-result { background: #dcf0fc; }
+    .alert-link { color: #1d74b5; }
+    .product { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .product.selected { border-color: #2b8fd6; box-shadow: 0 0 0 2px #dcf0fc; }
+    .product-price { color: #1d74b5; }
+    .size-chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; font-family: inherit; }
+    .size-chip:hover { border-color: #2b8fd6; background: #fff; }
+    .size-chip.out { background: #fdecef; color: #e0245e; border-color: #f7c6d3; }
+    .size-chip.active { background: #2b8fd6; border-color: #2b8fd6; color: #fff; }
+    .chip.active { background: #2b8fd6; border-color: #2b8fd6; }
+    .step.done { color: #2b8fd6; }
+    .kw { background: #dcf0fc; color: #1d74b5; }
+    .reserved { color: #a66300; }
+    dialog { border-radius: 18px; font-family: inherit; }
+    dialog h3 { color: #2b8fd6; }
+    @media (max-width: 800px) { body { margin: 0; border-radius: 0; padding: 16px; } }
   </style>
 </head>
 <body>
 <nav>
-  <span class="brand">📚 도서 통합정보시스템</span>
+  <a class="brand" data-port="30501" href="#" title="자료 검색으로">📚 도서 통합정보시스템</a>
   <a data-port="30501" href="#">자료 검색</a>
   <a class="active" data-port="30500" href="#">희망도서</a>
-  <a data-port="30503" href="#">구매·예산</a>
+  <a class="admin-link" data-port="30503" href="#">관리자</a>
 </nav>
 
 <div class="container">
@@ -255,7 +325,7 @@
 <script>
   const host = location.hostname;
   document.querySelectorAll('nav a[data-port]').forEach((a) => {
-    a.href = window.MOCK_PAGES[a.dataset.port];
+    a.href = `/__svc/${a.dataset.port}/`;
   });
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
