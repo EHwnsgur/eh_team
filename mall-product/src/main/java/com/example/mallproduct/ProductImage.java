@@ -29,6 +29,6 @@ public class ProductImage {
     private String contentType;
 
     @Lob
-    @Column(name = "data", nullable = false)
+    @Column(name = "data", nullable = false, columnDefinition = "MEDIUMBLOB")
     private byte[] data;
 }
