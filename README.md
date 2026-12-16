@@ -1,5 +1,8 @@
 # eh_team — MSA 과제
 
+- 팀명: 잘했조
+- 팀원: 김준혁, 김채은
+
 Spring Boot + Kafka(Strimzi) Saga 기반의 두 독립 시스템입니다. 수업 샘플(order-saga / stock-saga / payment-saga) 구성을 그대로 따릅니다.
 
 ## 1. 의류 쇼핑몰 (사이즈·색상 옵션별 재고 + 재입고 알림)
